@@ -20,6 +20,7 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -34,6 +35,7 @@ const groupIcon: Record<string, LucideIcon> = {
 const leafIcon: Record<WorkspaceKey, LucideIcon> = {
   "portal-home": Home,
   "portal-steel": Factory,
+  "portal-miniapp": Smartphone,
   mill: Factory,
   station: Recycle,
   supplier: Truck,

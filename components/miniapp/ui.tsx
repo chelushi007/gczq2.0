@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -405,6 +406,60 @@ export function Check({ checked, onChange, children }: { checked: boolean; onCha
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-primary" />
       {children}
     </label>
+  )
+}
+
+export function Gallery({ images, title }: { images: string[]; title: string }) {
+  const [view, setView] = useState<number | null>(null)
+  return (
+    <>
+      <div className="flex gap-2 overflow-x-auto">
+        {images.map((src, i) => (
+          <button
+            key={src + i}
+            onClick={() => setView(i)}
+            className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted active:opacity-80"
+            aria-label={`查看${title}图片 ${i + 1}`}
+          >
+            <img src={src || "/placeholder.svg"} alt="" className="size-full object-cover" />
+          </button>
+        ))}
+      </div>
+      {view !== null && (
+        <div className="absolute inset-0 z-50 flex flex-col bg-foreground">
+          <div className="flex h-11 items-center justify-between px-3 text-[13px] text-background">
+            <span className="tabular-nums">
+              {view + 1} / {images.length}
+            </span>
+            <button onClick={() => setView(null)} aria-label="关闭" className="flex size-8 items-center justify-center">
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="relative flex flex-1 items-center">
+            <img src={images[view] || "/placeholder.svg"} alt={`${title}图片 ${view + 1}`} className="max-h-full w-full object-contain" />
+            {view > 0 && (
+              <button
+                onClick={() => setView(view - 1)}
+                aria-label="上一张"
+                className="absolute left-2 flex size-8 items-center justify-center rounded-full bg-background/20 text-background"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+            )}
+            {view < images.length - 1 && (
+              <button
+                onClick={() => setView(view + 1)}
+                aria-label="下一张"
+                className="absolute right-2 flex size-8 items-center justify-center rounded-full bg-background/20 text-background"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            )}
+          </div>
+          <div className="h-16" />
+        </div>
+      )}
+    </>
   )
 }
 

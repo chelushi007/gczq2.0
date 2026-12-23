@@ -775,6 +775,105 @@ export const sites: MSite[] = [
   { id: "S3", name: "嘉兴临时堆场", region: "浙江省 嘉兴市 南湖区", detail: "七星街道 物流园 B 区", contact: "周强", phone: "135****7720", categories: ["生铁"], status: "已停用" },
 ]
 
+/* ---------------- 物资图片 ---------------- */
+const CATEGORY_PHOTOS: Record<string, string[]> = {
+  重废: ["/images/scrap-heavy.png", "/images/recycle-1.png", "/images/recycle-2.png"],
+  统废: ["/images/recycle-2.png", "/images/scrap-wire.png", "/images/recycle-3.png"],
+  生铁: ["/images/scrap-slag.png", "/images/scrap-heavy.png"],
+  轻薄料: ["/images/scrap-wire.png", "/images/scrap-shear.png", "/images/recycle-3.png"],
+  剪切料: ["/images/scrap-shear.png", "/images/scrap-heavy.png"],
+  不锈钢: ["/images/scrap-stainless.png", "/images/recycle-1.png"],
+}
+
+export function photosOf(category: string) {
+  return CATEGORY_PHOTOS[category] ?? CATEGORY_PHOTOS["重废"]
+}
+
+/* ---------------- 首页 ---------------- */
+export const banners = [
+  { id: "bn1", image: "/images/zone-banner-1.png", title: "钢厂专区 · 废钢直供" },
+  { id: "bn2", image: "/images/zone-banner-2.png", title: "竞价回收 · 公开透明" },
+  { id: "bn3", image: "/images/zone-banner-3.png", title: "就近交付 · 降本增效" },
+]
+
+export const CITIES = ["苏州", "南京", "常州", "无锡", "上海"]
+
+// 演示用：当前城市到各地区的距离（km）
+const DISTANCE: Record<string, Record<string, number>> = {
+  苏州: { 苏州: 12, 无锡: 46, 常州: 88, 张家港: 64, 南京: 205, 上海: 92, 宝山: 98, 嘉兴: 86, 马鞍山: 248, 宁波: 220 },
+  南京: { 南京: 15, 马鞍山: 52, 常州: 128, 无锡: 172, 苏州: 205, 张家港: 186, 上海: 298, 宝山: 290, 嘉兴: 285, 宁波: 380 },
+  常州: { 常州: 10, 无锡: 45, 张家港: 70, 苏州: 88, 南京: 128, 马鞍山: 165, 上海: 178, 宝山: 172, 嘉兴: 160, 宁波: 300 },
+  无锡: { 无锡: 11, 苏州: 46, 常州: 45, 张家港: 52, 南京: 172, 上海: 135, 宝山: 130, 嘉兴: 120, 马鞍山: 210, 宁波: 260 },
+  上海: { 上海: 14, 宝山: 18, 嘉兴: 98, 苏州: 92, 无锡: 135, 张家港: 140, 常州: 178, 宁波: 210, 南京: 298, 马鞍山: 330 },
+}
+
+export function distanceKm(from: string, region: string) {
+  const table = DISTANCE[from] ?? DISTANCE["苏州"]
+  const key = Object.keys(table).find((k) => region.includes(k))
+  return key ? table[key] : 300
+}
+
+export interface MNearbySite {
+  id: string
+  name: string
+  region: string
+  detail: string
+  categories: string[]
+  image: string
+  rating: number
+  deals: number
+}
+
+export const nearbySites: MNearbySite[] = [
+  { id: "NS1", name: "城南再生资源回收站", region: "江苏·苏州", detail: "吴中区 越溪街道 吴中大道 1288 号", categories: ["重废", "统废"], image: "/images/recycle-1.png", rating: 4.9, deals: 326 },
+  { id: "NS2", name: "环宇物资回收站", region: "江苏·无锡", detail: "惠山区 堰桥街道 物流园 C 区", categories: ["统废", "轻薄料"], image: "/images/recycle-2.png", rating: 4.8, deals: 214 },
+  { id: "NS3", name: "盛通金属回收中心", region: "江苏·常州", detail: "武进区 湖塘镇 长虹路 56 号", categories: ["生铁", "剪切料"], image: "/images/recycle-3.png", rating: 4.7, deals: 178 },
+  { id: "NS4", name: "华东再生资源基地", region: "江苏·南京", detail: "江宁区 禄口街道 空港路 200 号", categories: ["重废"], image: "/images/mill-1.png", rating: 4.9, deals: 402 },
+  { id: "NS5", name: "宝山废钢加工配送站", region: "上海·宝山", detail: "宝山区 罗店镇 美丹路 88 号", categories: ["重废", "剪切料"], image: "/images/mill-2.png", rating: 4.6, deals: 156 },
+]
+
+/* ---------------- 行情 ---------------- */
+export type MarketSource = "mysteel" | "scrap"
+
+export interface MQuote {
+  id: string
+  name: string
+  spec: string
+  city: string
+  company?: string
+  price: number
+  change: number
+  date: string
+}
+
+export const marketSources: { key: MarketSource; label: string }[] = [
+  { key: "mysteel", label: "我的钢铁网" },
+  { key: "scrap", label: "废钢网" },
+]
+
+export const marketQuotes: Record<MarketSource, MQuote[]> = {
+  mysteel: [
+    { id: "m1", name: "中废", spec: "厚≥4mm", city: "七台河市", price: 1770, change: 10, date: "2026-12-16" },
+    { id: "m2", name: "重废", spec: "厚≥6mm", city: "七台河市", price: 1830, change: 0, date: "2026-12-16" },
+    { id: "m3", name: "重废", spec: "厚≥8mm", city: "七台河市", price: 1940, change: 20, date: "2026-12-16" },
+    { id: "m4", name: "中废", spec: "厚≥4mm", city: "三明市", price: 1810, change: -10, date: "2026-12-16" },
+    { id: "m5", name: "重废", spec: "厚≥6mm", city: "三明市", price: 1950, change: 0, date: "2026-12-16" },
+    { id: "m6", name: "中废", spec: "厚≥4mm", city: "三门峡市", price: 1820, change: 10, date: "2026-12-16" },
+    { id: "m7", name: "重废", spec: "厚≥6mm", city: "苏州市", price: 2560, change: 20, date: "2026-12-16" },
+    { id: "m8", name: "重废", spec: "厚≥8mm", city: "苏州市", price: 2620, change: 20, date: "2026-12-16" },
+    { id: "m9", name: "中废", spec: "厚≥4mm", city: "南京市", price: 2410, change: -20, date: "2026-12-16" },
+  ],
+  scrap: [
+    { id: "s1", name: "重废", spec: "厚≥6mm", city: "张家港市", company: "沙钢集团", price: 2650, change: 30, date: "2026-12-16" },
+    { id: "s2", name: "重废", spec: "厚≥8mm", city: "常州市", company: "中天钢铁", price: 2600, change: 0, date: "2026-12-16" },
+    { id: "s3", name: "中废", spec: "厚≥4mm", city: "无锡市", company: "兴澄特钢", price: 2480, change: -20, date: "2026-12-16" },
+    { id: "s4", name: "统废", spec: "厚≥3mm", city: "南京市", company: "南钢股份", price: 2380, change: 10, date: "2026-12-16" },
+    { id: "s5", name: "重废", spec: "厚≥6mm", city: "上海市", company: "宝武钢铁", price: 2690, change: 20, date: "2026-12-16" },
+    { id: "s6", name: "中废", spec: "厚≥4mm", city: "马鞍山市", company: "马钢股份", price: 2450, change: 0, date: "2026-12-16" },
+    { id: "s7", name: "统废", spec: "厚≥3mm", city: "苏州市", company: "永钢集团", price: 2360, change: -10, date: "2026-12-16" },
+  ],
+}
+
 export function yuan(n: number) {
   return `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 }

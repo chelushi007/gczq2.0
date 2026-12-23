@@ -27,7 +27,7 @@ const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: s
   { key: "me", label: "我的", icon: User },
 ]
 
-const tabTitle: Record<Tab, string> = { home: "钢厂专区", biz: "回收", orders: "订单", me: "我的" }
+const tabTitle: Record<Tab, string> = { home: "", biz: "回收", orders: "订单", me: "我的" }
 
 function routeTitle(r: Route) {
   switch (r.name) {

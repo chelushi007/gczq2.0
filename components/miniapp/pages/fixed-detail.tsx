@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { yuan } from "@/lib/miniapp-data"
+import { photosOf, yuan } from "@/lib/miniapp-data"
 import { cn } from "@/lib/utils"
 import { canQuoteFixed, useMini, ME } from "../store"
-import { Block, BottomBar, Btn, Card, KV, NumberInput, Price, Sheet, Tag } from "../ui"
+import { Block, BottomBar, Btn, Card, Gallery, KV, NumberInput, Price, Sheet, Tag } from "../ui"
 import { RelatedOrders } from "./related-orders"
 
 export function FixedDetail({ id }: { id: string }) {
@@ -105,6 +105,10 @@ export function FixedDetail({ id }: { id: string }) {
             </ul>
           </Block>
         )}
+
+        <Block title="物资图片">
+          <Gallery images={photosOf(f.category)} title={f.title} />
+        </Block>
 
         <Block title="需求信息">
           <KV
@@ -271,6 +275,10 @@ export function AgreementDetail({ id }: { id: string }) {
             </ul>
           </Block>
         )}
+
+        <Block title="物资图片">
+          <Gallery images={photosOf(g.category)} title={g.title} />
+        </Block>
 
         <Block title="协议信息">
           <KV

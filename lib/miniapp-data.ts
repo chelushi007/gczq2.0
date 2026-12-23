@@ -718,6 +718,63 @@ export const bases: MBase[] = [
   { id: "B004", name: "宁波北仑金属回收基地", region: "浙江·宁波", category: "统废/生铁", status: "已邀请" },
 ]
 
+/* ---------------- 账号 ---------------- */
+export interface MAccount {
+  id: string
+  name: string
+  kind: "企业" | "自然人"
+  user: string
+  phone: string
+  reverseQuota?: { year: number; total: number; used: number }
+}
+
+export const accounts: MAccount[] = [
+  { id: "corp", name: ME, kind: "企业", user: "李明", phone: "138****6021" },
+  {
+    id: "person",
+    name: "张建国",
+    kind: "自然人",
+    user: "张建国",
+    phone: "139****3318",
+    reverseQuota: { year: 2026, total: 5_000_000, used: 3_268_400 },
+  },
+]
+
+/* ---------------- 收货地址 ---------------- */
+export interface MAddress {
+  id: string
+  name: string
+  phone: string
+  region: string
+  detail: string
+  isDefault: boolean
+}
+
+export const addresses: MAddress[] = [
+  { id: "A1", name: "李明", phone: "138****6021", region: "江苏省 苏州市 工业园区", detail: "星湖街 328 号 3 号仓库", isDefault: true },
+  { id: "A2", name: "王海", phone: "137****2215", region: "江苏省 南京市 江宁区", detail: "秣陵街道 将军大道 66 号", isDefault: false },
+]
+
+/* ---------------- 我的网点 ---------------- */
+export interface MSite {
+  id: string
+  name: string
+  region: string
+  detail: string
+  contact: string
+  phone: string
+  categories: string[]
+  status: "营业中" | "已停用"
+}
+
+export const SITE_CATEGORIES = ["重废", "统废", "生铁", "轻薄料", "剪切料"]
+
+export const sites: MSite[] = [
+  { id: "S1", name: "城东回收点", region: "江苏省 苏州市 吴中区", detail: "郭巷街道 尹山湖路 18 号", contact: "李明", phone: "138****6021", categories: ["重废", "统废"], status: "营业中" },
+  { id: "S2", name: "南郊分拣站", region: "江苏省 南京市 江宁区", detail: "禄口街道 空港路 102 号", contact: "王海", phone: "137****2215", categories: ["重废", "剪切料"], status: "营业中" },
+  { id: "S3", name: "嘉兴临时堆场", region: "浙江省 嘉兴市 南湖区", detail: "七星街道 物流园 B 区", contact: "周强", phone: "135****7720", categories: ["生铁"], status: "已停用" },
+]
+
 export function yuan(n: number) {
   return `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 }

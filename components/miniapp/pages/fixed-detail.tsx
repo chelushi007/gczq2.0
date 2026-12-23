@@ -2,16 +2,24 @@
 
 import { useState } from "react"
 import { yuan } from "@/lib/miniapp-data"
-import { useMini, ME } from "../store"
-import { Block, BottomBar, Btn, Card, KV, Price, Sheet, Tag } from "../ui"
+import { cn } from "@/lib/utils"
+import { canQuoteFixed, useMini, ME } from "../store"
+import { Block, BottomBar, Btn, Card, KV, NumberInput, Price, Sheet, Tag } from "../ui"
 import { RelatedOrders } from "./related-orders"
 
 export function FixedDetail({ id }: { id: string }) {
   const { state, has, dispatch } = useMini()
   const [target, setTarget] = useState<{ name: string; ok: boolean } | null>(null)
   const f = state.fixeds.find((x) => x.id === id)
+  const remain = f ? f.planQty - f.takenQty : 0
+  const activeSites = state.sites.filter((s) => s.status === "营业中")
+  const [quoting, setQuoting] = useState(false)
+  const [qty, setQty] = useState(() => (f ? Math.min(remain, Math.max(f.minQty, 100)) : 0))
+  const [siteId, setSiteId] = useState(activeSites[0]?.id)
   if (!f) return null
 
+  const validQty = Math.max(0, Math.min(remain, qty))
+  const canQuote = canQuoteFixed(f, has)
   const mine = f.relation === "mine"
   const pct = Math.round((f.takenQty / f.planQty) * 100)
   const canReview = mine && has("purchase")
@@ -114,6 +122,74 @@ export function FixedDetail({ id }: { id: string }) {
 
         <RelatedOrders sourceId={f.id} />
       </div>
+
+      {canQuote && (
+        <BottomBar>
+          <div className="flex flex-1 flex-col">
+            <span className="text-[11px] text-muted-foreground">剩余可收 {remain} 吨</span>
+            <Price value={f.price} className="text-[16px] text-primary" />
+          </div>
+          <Btn className="max-w-36" onClick={() => setQuoting(true)}>
+            报价
+          </Btn>
+        </BottomBar>
+      )}
+
+      <Sheet open={quoting} title="报价" onClose={() => setQuoting(false)}>
+        <div className="flex flex-col gap-4">
+          <KV
+            rows={[
+              ["钢厂", f.mill],
+              ["品类", f.category],
+              ["收购价", `${f.price.toLocaleString("en-US")} 元/吨`],
+            ]}
+          />
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+              <span>报量</span>
+              <span className="tabular-nums">
+                {f.minQty} ~ {remain} 吨
+              </span>
+            </div>
+            <NumberInput value={qty} onChange={setQty} step={10} min={f.minQty} max={remain} suffix="吨" />
+          </div>
+          {activeSites.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[12px] text-muted-foreground">发货网点</span>
+              <div className="flex flex-wrap gap-2">
+                {activeSites.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => setSiteId(s.id)}
+                    aria-pressed={siteId === s.id}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-[12px]",
+                      siteId === s.id ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground/80",
+                    )}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex items-center justify-between border-t border-border pt-3 text-[13px]">
+            <span className="text-muted-foreground">金额</span>
+            <span className="text-[17px] font-semibold tabular-nums">{yuan(validQty * f.price)}</span>
+          </div>
+          <div className="flex">
+            <Btn
+              disabled={qty < f.minQty || qty > remain}
+              onClick={() => {
+                dispatch({ type: "fixed/quote", id: f.id, qty: validQty })
+                setQuoting(false)
+              }}
+            >
+              提交报价
+            </Btn>
+          </div>
+        </div>
+      </Sheet>
 
       <Sheet open={!!targetQuote} title={target?.ok ? "确认报价" : "拒绝报价"} onClose={() => setTarget(null)}>
         {targetQuote && target && (

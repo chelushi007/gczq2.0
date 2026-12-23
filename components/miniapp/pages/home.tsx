@@ -1,30 +1,47 @@
 "use client"
 
 import { Search, Gavel, Tag as TagIcon, FileSignature, ClipboardList, ChevronRight } from "lucide-react"
-import { useMini, useTodos } from "../store"
+import type { BizMode } from "@/lib/miniapp-data"
+import { canQuoteFixed, canSignup, useMini, useTodos } from "../store"
 import { Card, SectionTitle, Tag, Price } from "../ui"
+
+const PREVIEW = 3
 
 export function HomeTab() {
   const { state, has, push, setTab, setBizMode, setOrderFilter } = useMini()
   const todos = useTodos()
 
+  const openBiz = (m: BizMode) => {
+    setBizMode(m)
+    setTab("biz")
+  }
+
   const entries = [
-    { label: "竞价回收", icon: Gavel, go: () => (setBizMode("bid"), setTab("biz")) },
-    { label: "固定价回收", icon: TagIcon, go: () => (setBizMode("fixed"), setTab("biz")) },
-    { label: "协议回收", icon: FileSignature, go: () => (setBizMode("agreement"), setTab("biz")) },
+    { label: "竞价回收", icon: Gavel, go: () => openBiz("bid") },
+    { label: "固定价回收", icon: TagIcon, go: () => openBiz("fixed") },
+    { label: "协议回收", icon: FileSignature, go: () => openBiz("agreement") },
     { label: "订单", icon: ClipboardList, go: () => (setOrderFilter("doing"), setTab("orders")) },
   ]
 
-  const market = has("supply")
-    ? [
-        ...state.bids
-          .filter((b) => b.relation === "open" && b.stage === "报名中")
-          .map((b) => ({ kind: "bid" as const, id: b.id, title: b.title, mill: b.mill, region: b.region, qty: b.qty, price: b.basePrice, label: "竞价", end: `报名截止 ${b.signupEnd}` })),
-        ...state.fixeds
-          .filter((f) => f.relation === "open" && f.stage === "挂单中")
-          .map((f) => ({ kind: "fixed" as const, id: f.id, title: f.title, mill: f.mill, region: f.region, qty: f.planQty - f.takenQty, price: f.price, label: "固定价", end: `有效期至 ${f.validUntil}` })),
-      ]
-    : []
+  const bidOpps = state.bids
+    .filter((b) => b.relation !== "mine" && b.stage !== "审核中")
+    .map((b) => {
+      const can = canSignup(b, has)
+      const tag = can ? "可报名" : b.my?.result ?? (b.relation === "joined" && b.stage === "报名中" ? "已报名" : b.stage)
+      return { b, can, tag }
+    })
+    .sort((x, y) => Number(y.can) - Number(x.can))
+
+  const fixedOpps = state.fixeds
+    .filter((f) => f.relation !== "mine" && f.stage !== "审核中")
+    .map((f) => {
+      const can = canQuoteFixed(f, has)
+      const tag = can ? "可报价" : f.my ? `报价${f.my.status}` : f.stage
+      return { f, can, tag }
+    })
+    .sort((x, y) => Number(y.can) - Number(x.can))
+
+  const showOpps = has("supply")
 
   return (
     <div className="flex flex-col">
@@ -73,31 +90,71 @@ export function HomeTab() {
           </Card>
         )}
 
-        {market.length > 0 && (
-          <div>
-            <SectionTitle>回收商机</SectionTitle>
+        {showOpps && bidOpps.length > 0 && (
+          <section>
+            <SectionTitle extra={<More onClick={() => openBiz("bid")} />}>竞价商机</SectionTitle>
             <div className="flex flex-col gap-2">
-              {market.map((m) => (
-                <Card key={m.id} onClick={() => push({ name: m.kind, id: m.id })}>
+              {bidOpps.slice(0, PREVIEW).map(({ b, can, tag }) => (
+                <Card key={b.id} onClick={() => push({ name: "bid", id: b.id })}>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[14px] font-medium text-foreground">{m.title}</span>
-                    <Tag tone={m.kind === "bid" ? "blue" : "gray"}>{m.label}</Tag>
+                    <span className="text-[14px] font-medium text-foreground">{b.title}</span>
+                    <Tag tone={can ? "blue" : tag === "已报名" ? "green" : undefined}>{tag}</Tag>
                   </div>
                   <div className="mt-1 text-[12px] text-muted-foreground">
-                    {m.mill} · {m.region}
+                    {b.mill} · {b.region}
                   </div>
                   <div className="mt-2.5 flex items-end justify-between">
-                    <Price value={m.price} className="text-[17px] text-foreground" />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-muted-foreground">起拍价</span>
+                      <Price value={b.basePrice} className="text-[17px] text-foreground" />
+                    </span>
                     <span className="text-[12px] text-muted-foreground">
-                      {m.qty} 吨 · {m.end}
+                      {b.qty} 吨 · {b.stage === "报名中" ? `报名截止 ${b.signupEnd}` : `竞价 ${b.bidStart}`}
                     </span>
                   </div>
                 </Card>
               ))}
             </div>
-          </div>
+          </section>
+        )}
+
+        {showOpps && fixedOpps.length > 0 && (
+          <section>
+            <SectionTitle extra={<More onClick={() => openBiz("fixed")} />}>固定价商机</SectionTitle>
+            <div className="flex flex-col gap-2">
+              {fixedOpps.slice(0, PREVIEW).map(({ f, can, tag }) => (
+                <Card key={f.id} onClick={() => push({ name: "fixed", id: f.id })}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[14px] font-medium text-foreground">{f.title}</span>
+                    <Tag tone={can ? "blue" : undefined}>{tag}</Tag>
+                  </div>
+                  <div className="mt-1 text-[12px] text-muted-foreground">
+                    {f.mill} · {f.region}
+                  </div>
+                  <div className="mt-2.5 flex items-end justify-between">
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[11px] text-muted-foreground">收购价</span>
+                      <Price value={f.price} className="text-[17px] text-foreground" />
+                    </span>
+                    <span className="text-[12px] text-muted-foreground">
+                      剩余 {f.planQty - f.takenQty} 吨 · 至 {f.validUntil}
+                    </span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </div>
+  )
+}
+
+function More({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex items-center text-[12px] text-muted-foreground active:opacity-60">
+      更多
+      <ChevronRight className="size-3.5" />
+    </button>
   )
 }

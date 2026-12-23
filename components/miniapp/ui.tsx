@@ -355,6 +355,50 @@ export function Field({ label, children }: { label: string; children: React.Reac
   )
 }
 
+export function TextInput({
+  value,
+  onChange,
+  placeholder,
+  label,
+  inputMode,
+}: {
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  label: string
+  inputMode?: "text" | "tel"
+}) {
+  return (
+    <input
+      aria-label={label}
+      value={value}
+      inputMode={inputMode}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full min-w-0 bg-transparent text-right text-[14px] text-foreground outline-none placeholder:text-muted-foreground/60"
+    />
+  )
+}
+
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", checked ? "bg-primary" : "bg-border")}
+    >
+      <span
+        className={cn(
+          "absolute left-0 top-0.5 size-5 rounded-full bg-card shadow transition-transform",
+          checked ? "translate-x-[18px]" : "translate-x-0.5",
+        )}
+      />
+    </button>
+  )
+}
+
 export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted-foreground">

@@ -1,13 +1,22 @@
 "use client"
 
-import { BatteryFull, ClipboardList, Home, Layers, Signal, User, Wifi } from "lucide-react"
+import { BatteryFull, ClipboardList, Factory, Home, Layers, Signal, User, Wifi } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useMini, type Route, type Tab } from "./store"
-import { NavBar } from "./ui"
+import { Btn, NavBar } from "./ui"
 import { HomeTab } from "./pages/home"
 import { BizTab } from "./pages/biz"
 import { OrdersTab, OrderDetail } from "./pages/orders"
-import { BasesPage, InvoicesPage, MeTab } from "./pages/me"
+import {
+  AddressEditPage,
+  AddressesPage,
+  BasesPage,
+  InvoicesPage,
+  MeTab,
+  SettingsPage,
+  SiteEditPage,
+  SitesPage,
+} from "./pages/me"
 import { BidDetail } from "./pages/bid-detail"
 import { AgreementDetail, FixedDetail } from "./pages/fixed-detail"
 
@@ -34,6 +43,16 @@ function routeTitle(r: Route) {
       return "发票"
     case "bases":
       return "合作基地"
+    case "addresses":
+      return "收货地址"
+    case "address-edit":
+      return r.id ? "编辑地址" : "新增地址"
+    case "sites":
+      return "我的网点"
+    case "site-edit":
+      return r.id ? "编辑网点" : "新增网点"
+    case "settings":
+      return "设置"
   }
 }
 
@@ -51,13 +70,43 @@ function RoutePage({ r }: { r: Route }) {
       return <InvoicesPage />
     case "bases":
       return <BasesPage />
+    case "addresses":
+      return <AddressesPage />
+    case "address-edit":
+      return <AddressEditPage id={r.id} />
+    case "sites":
+      return <SitesPage />
+    case "site-edit":
+      return <SiteEditPage id={r.id} />
+    case "settings":
+      return <SettingsPage />
   }
 }
 
+function LoginScreen() {
+  const { accounts, switchAccount } = useMini()
+  return (
+    <div className="flex flex-1 flex-col items-center bg-card px-8 pb-12 pt-24">
+      <span className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+        <Factory className="size-8" />
+      </span>
+      <span className="mt-4 text-[18px] font-semibold">钢厂专区</span>
+      <div className="mt-auto flex w-full flex-col gap-3">
+        <Btn className="flex-none" onClick={() => switchAccount(accounts[0].id)}>
+          手机号快捷登录
+        </Btn>
+        <Btn variant="outline" className="flex-none" onClick={() => switchAccount(accounts[1].id)}>
+          其他账号登录
+        </Btn>
+      </div>
+    </div>
+  )
+}
+
 export function MiniApp() {
-  const { tab, setTab, stack, pop } = useMini()
+  const { tab, setTab, stack, pop, account } = useMini()
   const top = stack[stack.length - 1]
-  const brand = !top && tab === "home"
+  const brand = !top && tab === "home" && !!account
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-muted">
@@ -70,7 +119,12 @@ export function MiniApp() {
         </span>
       </div>
 
-      {top ? (
+      {!account ? (
+        <>
+          <NavBar title="" />
+          <LoginScreen />
+        </>
+      ) : top ? (
         <>
           <NavBar title={routeTitle(top)} onBack={pop} />
           <div className="relative min-h-0 flex-1 overflow-y-auto">

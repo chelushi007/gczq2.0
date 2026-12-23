@@ -2,19 +2,25 @@
 
 import { createContext, useContext, useMemo, useReducer, useState } from "react"
 import {
+  accounts,
+  addresses,
   agreements,
   bases,
   bids,
   fixeds,
   orders,
+  sites,
   ME,
   MY_TAX,
   type BizMode,
+  type MAccount,
+  type MAddress,
   type MAgreement,
   type MBase,
   type MBid,
   type MFixed,
   type MOrder,
+  type MSite,
   type Perm,
 } from "@/lib/miniapp-data"
 
@@ -27,6 +33,11 @@ export type Route =
   | { name: "order"; id: string }
   | { name: "invoices" }
   | { name: "bases" }
+  | { name: "addresses" }
+  | { name: "address-edit"; id?: string }
+  | { name: "sites" }
+  | { name: "site-edit"; id?: string }
+  | { name: "settings" }
 
 interface State {
   bids: MBid[]
@@ -34,10 +45,18 @@ interface State {
   agreements: MAgreement[]
   orders: MOrder[]
   bases: MBase[]
+  addresses: MAddress[]
+  sites: MSite[]
 }
 
 type Action =
   | { type: "bid/signup"; id: string }
+  | { type: "fixed/quote"; id: string; qty: number }
+  | { type: "address/save"; item: MAddress }
+  | { type: "address/remove"; id: string }
+  | { type: "address/default"; id: string }
+  | { type: "site/save"; item: MSite }
+  | { type: "site/remove"; id: string }
   | { type: "fixed/review"; id: string; name: string; ok: boolean }
   | { type: "agreement/confirm"; id: string; ok: boolean }
   | { type: "order/contract"; id: string }
@@ -56,6 +75,31 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "bid/signup":
       return { ...s, bids: mapById(s.bids, a.id, (b) => ({ ...b, relation: "joined", my: { signedAt: NOW } })) }
+    case "fixed/quote":
+      return {
+        ...s,
+        fixeds: mapById(s.fixeds, a.id, (f) => ({ ...f, relation: "joined", my: { qty: a.qty, at: NOW, status: "待确认" } })),
+      }
+    case "address/save": {
+      const exists = s.addresses.some((x) => x.id === a.item.id)
+      let list = exists ? s.addresses.map((x) => (x.id === a.item.id ? a.item : x)) : [...s.addresses, a.item]
+      if (a.item.isDefault || list.length === 1) list = list.map((x) => ({ ...x, isDefault: x.id === a.item.id }))
+      return { ...s, addresses: list }
+    }
+    case "address/remove": {
+      const removed = s.addresses.find((x) => x.id === a.id)
+      let list = s.addresses.filter((x) => x.id !== a.id)
+      if (removed?.isDefault && list.length) list = list.map((x, i) => ({ ...x, isDefault: i === 0 }))
+      return { ...s, addresses: list }
+    }
+    case "address/default":
+      return { ...s, addresses: s.addresses.map((x) => ({ ...x, isDefault: x.id === a.id })) }
+    case "site/save": {
+      const exists = s.sites.some((x) => x.id === a.item.id)
+      return { ...s, sites: exists ? s.sites.map((x) => (x.id === a.item.id ? a.item : x)) : [...s.sites, a.item] }
+    }
+    case "site/remove":
+      return { ...s, sites: s.sites.filter((x) => x.id !== a.id) }
     case "fixed/review":
       return {
         ...s,
@@ -117,6 +161,10 @@ interface Ctx {
   pop: () => void
   state: State
   dispatch: (a: Action) => void
+  account: MAccount | null
+  accounts: MAccount[]
+  switchAccount: (id: string) => void
+  logout: () => void
 }
 
 const MiniCtx = createContext<Ctx | null>(null)
@@ -126,10 +174,23 @@ export function MiniProvider({ perms, children }: { perms: Set<Perm>; children: 
   const [bizMode, setBizMode] = useState<BizMode>("bid")
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("todo")
   const [stack, setStack] = useState<Route[]>([])
-  const [state, dispatch] = useReducer(reducer, { bids, fixeds, agreements, orders, bases })
+  const [accountId, setAccountId] = useState<string | null>(accounts[0].id)
+  const [state, dispatch] = useReducer(reducer, { bids, fixeds, agreements, orders, bases, addresses, sites })
 
   const value = useMemo<Ctx>(
     () => ({
+      account: accounts.find((a) => a.id === accountId) ?? null,
+      accounts,
+      switchAccount: (id) => {
+        setAccountId(id)
+        setStack([])
+        setTabState("home")
+      },
+      logout: () => {
+        setAccountId(null)
+        setStack([])
+        setTabState("home")
+      },
       has: (p) => perms.has(p),
       tab,
       setTab: (t) => {
@@ -146,7 +207,7 @@ export function MiniProvider({ perms, children }: { perms: Set<Perm>; children: 
       state,
       dispatch,
     }),
-    [perms, tab, bizMode, orderFilter, stack, state],
+    [perms, tab, bizMode, orderFilter, stack, state, accountId],
   )
 
   return <MiniCtx.Provider value={value}>{children}</MiniCtx.Provider>
@@ -179,6 +240,10 @@ export function lowestQuote(b: MBid) {
 
 export function canSignup(b: MBid, has: Has) {
   return b.relation === "open" && b.stage === "报名中" && has("supply")
+}
+
+export function canQuoteFixed(f: MFixed, has: Has) {
+  return f.relation === "open" && f.stage === "挂单中" && f.planQty - f.takenQty >= f.minQty && has("supply")
 }
 
 /* -------- 订单 -------- */

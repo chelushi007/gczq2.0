@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { BizMode, Relation } from "@/lib/miniapp-data"
-import { canSee, canSignup, lowestQuote, myBidRank, useMini } from "../store"
+import { canQuoteFixed, canSee, canSignup, lowestQuote, myBidRank, useMini } from "../store"
 import { Card, Chips, Empty, Price, Segmented, Tag } from "../ui"
 
 type Scope = "all" | "mine" | "joined" | "open"
@@ -104,7 +104,7 @@ function Metric({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
 }
 
 function FixedList({ match }: { match: (r: Relation) => boolean }) {
-  const { state, push } = useMini()
+  const { state, has, push } = useMini()
   const list = state.fixeds.filter((f) => match(f.relation))
   if (!list.length) return <Empty />
   return (
@@ -127,6 +127,10 @@ function FixedList({ match }: { match: (r: Relation) => boolean }) {
               <span className="text-[12px] text-muted-foreground">
                 {mine && pending > 0 ? (
                   <span className="font-medium text-amber-700">{pending} 条报价待确认</span>
+                ) : canQuoteFixed(f, has) ? (
+                  <span className="flex h-7 items-center rounded-full bg-primary px-3 text-[12px] font-medium text-primary-foreground">
+                    报价
+                  </span>
                 ) : f.my ? (
                   `我的报量 ${f.my.qty} 吨`
                 ) : (

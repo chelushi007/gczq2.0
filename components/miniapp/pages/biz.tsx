@@ -1,50 +1,37 @@
 "use client"
 
 import { useState } from "react"
-import { Plus } from "lucide-react"
 import type { BizMode, Relation } from "@/lib/miniapp-data"
-import { canSee, lowestQuote, myBidRank, useMini } from "../store"
+import { canSee, canSignup, lowestQuote, myBidRank, useMini } from "../store"
 import { Card, Chips, Empty, Price, Segmented, Tag } from "../ui"
 
-type Scope = "all" | "mine" | "joined"
+type Scope = "all" | "mine" | "joined" | "open"
 
 export function BizTab() {
-  const { has, bizMode, setBizMode, push } = useMini()
+  const { has, bizMode, setBizMode } = useMini()
   const [scope, setScope] = useState<Scope>("all")
 
   const scopes: { key: Scope; label: string }[] = [{ key: "all", label: "全部" }]
   if (has("purchase")) scopes.push({ key: "mine", label: "我发布的" })
-  if (has("supply")) scopes.push({ key: "joined", label: bizMode === "agreement" ? "我接收的" : "我参与的" })
+  if (has("supply")) {
+    scopes.push({ key: "joined", label: bizMode === "agreement" ? "我接收的" : "我参与的" })
+    if (bizMode !== "agreement") scopes.push({ key: "open", label: "可参与" })
+  }
   const effectiveScope = scopes.some((s) => s.key === scope) ? scope : "all"
 
-  const match = (rel: Relation) =>
-    canSee(has, rel) &&
-    (effectiveScope === "all" || (effectiveScope === "mine" ? rel === "mine" : rel === "joined"))
+  const match = (rel: Relation) => canSee(has, rel) && (effectiveScope === "all" || rel === effectiveScope)
 
   return (
     <div className="flex flex-col gap-3 px-3 pt-2">
-      <div className="flex items-center gap-2">
-        <div className="flex-1">
-          <Segmented<BizMode>
-            items={[
-              { key: "bid", label: "竞价" },
-              { key: "fixed", label: "固定价" },
-              { key: "agreement", label: "协议" },
-            ]}
-            value={bizMode}
-            onChange={setBizMode}
-          />
-        </div>
-        {has("purchase") && (
-          <button
-            onClick={() => push({ name: "publish", mode: bizMode })}
-            aria-label="发布"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-          >
-            <Plus className="size-4.5" />
-          </button>
-        )}
-      </div>
+      <Segmented<BizMode>
+        items={[
+          { key: "bid", label: "竞价" },
+          { key: "fixed", label: "固定价" },
+          { key: "agreement", label: "协议" },
+        ]}
+        value={bizMode}
+        onChange={setBizMode}
+      />
 
       {scopes.length > 2 && <Chips items={scopes} value={effectiveScope} onChange={setScope} />}
 
@@ -56,7 +43,7 @@ export function BizTab() {
 }
 
 function BidList({ match }: { match: (r: Relation) => boolean }) {
-  const { state, push } = useMini()
+  const { state, has, push } = useMini()
   const list = state.bids.filter((b) => match(b.relation))
   if (!list.length) return <Empty />
   return (
@@ -65,11 +52,12 @@ function BidList({ match }: { match: (r: Relation) => boolean }) {
         const mine = b.relation === "mine"
         const low = lowestQuote(b)
         const rank = myBidRank(b)
+        const tag = b.my?.result ?? (b.relation === "joined" && b.stage === "报名中" ? "已报名" : b.stage)
         return (
           <Card key={b.id} onClick={() => push({ name: "bid", id: b.id })}>
             <div className="flex items-start justify-between gap-2">
               <span className="text-[14px] font-medium">{b.title}</span>
-              <Tag>{b.my?.result ?? b.stage}</Tag>
+              <Tag tone={tag === "已报名" ? "green" : undefined}>{tag}</Tag>
             </div>
             <div className="mt-1 text-[12px] text-muted-foreground">
               {mine ? b.region : `${b.mill} · ${b.region}`} · {b.category} {b.qty}吨
@@ -80,6 +68,17 @@ function BidList({ match }: { match: (r: Relation) => boolean }) {
                 <>
                   <Metric k="最低报价" v={low ? low.toLocaleString("en-US") : "—"} strong />
                   <Metric k="报名" v={`${b.signups.length} 家`} />
+                </>
+              ) : b.relation === "open" ? (
+                <>
+                  <Metric k="报名截止" v={b.signupEnd} />
+                  <div className="flex items-end justify-end">
+                    {canSignup(b, has) && (
+                      <span className="flex h-7 items-center rounded-full bg-primary px-3 text-[12px] font-medium text-primary-foreground">
+                        报名
+                      </span>
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
@@ -127,7 +126,7 @@ function FixedList({ match }: { match: (r: Relation) => boolean }) {
               <Price value={f.price} className="text-[17px]" />
               <span className="text-[12px] text-muted-foreground">
                 {mine && pending > 0 ? (
-                  <span className="text-amber-700">{pending} 条待确认</span>
+                  <span className="font-medium text-amber-700">{pending} 条报价待确认</span>
                 ) : f.my ? (
                   `我的报量 ${f.my.qty} 吨`
                 ) : (

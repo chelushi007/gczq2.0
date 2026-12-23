@@ -5,24 +5,26 @@ import { useMini, useTodos } from "../store"
 import { Card, SectionTitle, Tag, Price } from "../ui"
 
 export function HomeTab() {
-  const { state, push, setTab, setBizMode } = useMini()
+  const { state, has, push, setTab, setBizMode, setOrderFilter } = useMini()
   const todos = useTodos()
 
   const entries = [
     { label: "竞价回收", icon: Gavel, go: () => (setBizMode("bid"), setTab("biz")) },
     { label: "固定价回收", icon: TagIcon, go: () => (setBizMode("fixed"), setTab("biz")) },
     { label: "协议回收", icon: FileSignature, go: () => (setBizMode("agreement"), setTab("biz")) },
-    { label: "订单", icon: ClipboardList, go: () => setTab("orders") },
+    { label: "订单", icon: ClipboardList, go: () => (setOrderFilter("doing"), setTab("orders")) },
   ]
 
-  const market = [
-    ...state.bids
-      .filter((b) => b.relation !== "mine" && (b.stage === "报名中" || b.stage === "竞价中"))
-      .map((b) => ({ kind: "bid" as const, id: b.id, title: b.title, mill: b.mill, region: b.region, qty: b.qty, price: b.basePrice, label: "竞价" })),
-    ...state.fixeds
-      .filter((f) => f.relation !== "mine" && f.stage === "挂单中")
-      .map((f) => ({ kind: "fixed" as const, id: f.id, title: f.title, mill: f.mill, region: f.region, qty: f.planQty - f.takenQty, price: f.price, label: "一口价" })),
-  ]
+  const market = has("supply")
+    ? [
+        ...state.bids
+          .filter((b) => b.relation === "open" && b.stage === "报名中")
+          .map((b) => ({ kind: "bid" as const, id: b.id, title: b.title, mill: b.mill, region: b.region, qty: b.qty, price: b.basePrice, label: "竞价", end: `报名截止 ${b.signupEnd}` })),
+        ...state.fixeds
+          .filter((f) => f.relation === "open" && f.stage === "挂单中")
+          .map((f) => ({ kind: "fixed" as const, id: f.id, title: f.title, mill: f.mill, region: f.region, qty: f.planQty - f.takenQty, price: f.price, label: "固定价", end: `有效期至 ${f.validUntil}` })),
+      ]
+    : []
 
   return (
     <div className="flex flex-col">
@@ -53,10 +55,9 @@ export function HomeTab() {
                 <li key={t.key}>
                   <button
                     onClick={() => {
-                      if ("tab" in t.go) {
-                        if (t.go.mode) setBizMode(t.go.mode)
-                        setTab(t.go.tab)
-                      } else push(t.go)
+                      if (t.go.mode) setBizMode(t.go.mode)
+                      if (t.go.filter) setOrderFilter(t.go.filter)
+                      setTab(t.go.tab)
                     }}
                     className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-muted/60"
                   >
@@ -72,26 +73,30 @@ export function HomeTab() {
           </Card>
         )}
 
-        <div>
-          <SectionTitle>回收商机</SectionTitle>
-          <div className="flex flex-col gap-2">
-            {market.map((m) => (
-              <Card key={m.id} onClick={() => push({ name: m.kind, id: m.id })}>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[14px] font-medium text-foreground">{m.title}</span>
-                  <Tag tone={m.kind === "bid" ? "blue" : "gray"}>{m.label}</Tag>
-                </div>
-                <div className="mt-1 text-[12px] text-muted-foreground">
-                  {m.mill} · {m.region}
-                </div>
-                <div className="mt-2.5 flex items-end justify-between">
-                  <Price value={m.price} className="text-[17px] text-foreground" />
-                  <span className="text-[12px] text-muted-foreground">{m.qty} 吨</span>
-                </div>
-              </Card>
-            ))}
+        {market.length > 0 && (
+          <div>
+            <SectionTitle>回收商机</SectionTitle>
+            <div className="flex flex-col gap-2">
+              {market.map((m) => (
+                <Card key={m.id} onClick={() => push({ name: m.kind, id: m.id })}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[14px] font-medium text-foreground">{m.title}</span>
+                    <Tag tone={m.kind === "bid" ? "blue" : "gray"}>{m.label}</Tag>
+                  </div>
+                  <div className="mt-1 text-[12px] text-muted-foreground">
+                    {m.mill} · {m.region}
+                  </div>
+                  <div className="mt-2.5 flex items-end justify-between">
+                    <Price value={m.price} className="text-[17px] text-foreground" />
+                    <span className="text-[12px] text-muted-foreground">
+                      {m.qty} 吨 · {m.end}
+                    </span>
+                  </div>
+                </Card>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

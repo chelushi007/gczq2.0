@@ -10,9 +10,9 @@ const PHONE_W = 375
 const PHONE_H = 780
 
 const permDefs: { key: Perm; label: string; desc: string }[] = [
-  { key: "purchase", label: "采购", desc: "发布回收、审核报名、择标、确认报价" },
-  { key: "supply", label: "供货", desc: "报名出价、一口价报价、协议接单、发货" },
-  { key: "finance", label: "财务", desc: "保证金、货款收付、发票" },
+  { key: "purchase", label: "采购", desc: "固定价报价确认、确认收货" },
+  { key: "supply", label: "供货", desc: "竞价报名、协议报价确认、确认合同、确认对账" },
+  { key: "finance", label: "财务", desc: "确认收款、申请开票" },
 ]
 
 export function MiniAppShowcase() {

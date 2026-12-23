@@ -1,6 +1,6 @@
 // 钢厂专区 · 微信小程序原型数据
-// 角色融合为三类权限：采购（发布/审核/择标/确认）、供货（报名/出价/报价/接单/发货）、财务（缴费/付款/收款/开票）
-// 数据按与当前企业的关系区分：mine 我发布的、joined 我参与的、open 公开可参与的
+// 小程序只承载「确认类」与「报名」操作；发布、报价、定标、发起合同、发货、发起对账、支付缴纳、开票均在 PC 端完成
+// 权限：purchase 采购（我发布的需求、采购单）/ supply 供货（参与的需求、供货单）/ finance 财务（收款、开票）
 
 export type Perm = "purchase" | "supply" | "finance"
 export type Relation = "mine" | "joined" | "open"
@@ -21,20 +21,18 @@ export interface MBid {
   basePrice: number
   step: number
   deposit: number
+  publishedAt: string
   signupEnd: string
   bidStart: string
   bidEnd: string
+  deliverBy: string
+  settle: string
   stage: BidStage
   relation: Relation
-  signups: { name: string; status: "待审" | "通过" | "驳回" }[]
+  signups: string[]
   quotes: { name: string; price: number }[]
   winner?: string
-  my?: {
-    signup: "未报名" | "待审" | "通过"
-    deposit: "未缴" | "已缴" | "已退"
-    price?: number
-    result?: "中标" | "未中标"
-  }
+  my?: { signedAt: string; price?: number; result?: "中标" | "未中标" }
 }
 
 export const bids: MBid[] = [
@@ -48,17 +46,15 @@ export const bids: MBid[] = [
     basePrice: 2650,
     step: 10,
     deposit: 50000,
+    publishedAt: "09-05 10:00",
     signupEnd: "09-07 17:00",
     bidStart: "09-08 09:00",
     bidEnd: "09-08 18:00",
+    deliverBy: "09-30",
+    settle: "货到对账后 7 日内付款",
     stage: "竞价中",
     relation: "mine",
-    signups: [
-      { name: "华东再生资源", status: "通过" },
-      { name: "城南再生资源回收站", status: "通过" },
-      { name: "环宇物资回收站", status: "通过" },
-      { name: "盛通金属有限公司", status: "通过" },
-    ],
+    signups: ["华东再生资源", "城南再生资源回收站", "环宇物资回收站", "盛通金属有限公司"],
     quotes: [
       { name: "华东再生资源", price: 2560 },
       { name: "城南再生资源回收站", price: 2580 },
@@ -76,16 +72,15 @@ export const bids: MBid[] = [
     basePrice: 2700,
     step: 10,
     deposit: 26000,
+    publishedAt: "09-08 14:20",
     signupEnd: "09-11 17:00",
     bidStart: "09-12 09:00",
     bidEnd: "09-12 18:00",
+    deliverBy: "10-10",
+    settle: "货到对账后 7 日内付款",
     stage: "报名中",
     relation: "mine",
-    signups: [
-      { name: "利民废旧金属", status: "待审" },
-      { name: "鑫源钢铁物资", status: "待审" },
-      { name: "宏达再生资源", status: "通过" },
-    ],
+    signups: ["利民废旧金属", "鑫源钢铁物资", "宏达再生资源"],
     quotes: [],
   },
   {
@@ -98,16 +93,15 @@ export const bids: MBid[] = [
     basePrice: 2900,
     step: 10,
     deposit: 20000,
+    publishedAt: "09-04 09:30",
     signupEnd: "09-06 17:00",
     bidStart: "09-07 14:00",
     bidEnd: "09-07 20:00",
+    deliverBy: "09-25",
+    settle: "货到对账后 7 日内付款",
     stage: "待定标",
     relation: "mine",
-    signups: [
-      { name: "盛通金属有限公司", status: "通过" },
-      { name: "华东再生资源", status: "通过" },
-      { name: "利民废旧金属", status: "通过" },
-    ],
+    signups: ["盛通金属有限公司", "华东再生资源", "利民废旧金属"],
     quotes: [
       { name: "盛通金属有限公司", price: 2810 },
       { name: "华东再生资源", price: 2835 },
@@ -124,9 +118,12 @@ export const bids: MBid[] = [
     basePrice: 2380,
     step: 10,
     deposit: 30000,
+    publishedAt: "09-10 16:00",
     signupEnd: "09-14 12:00",
     bidStart: "09-15 09:00",
     bidEnd: "09-15 12:00",
+    deliverBy: "10-15",
+    settle: "货到对账后 7 日内付款",
     stage: "审核中",
     relation: "mine",
     signups: [],
@@ -142,9 +139,12 @@ export const bids: MBid[] = [
     basePrice: 2620,
     step: 10,
     deposit: 42000,
+    publishedAt: "09-02 10:00",
     signupEnd: "09-05 12:00",
     bidStart: "09-06 09:00",
     bidEnd: "09-06 18:00",
+    deliverBy: "09-28",
+    settle: "货到对账后 5 日内付款",
     stage: "已成交",
     relation: "joined",
     signups: [],
@@ -153,7 +153,7 @@ export const bids: MBid[] = [
       { name: "环宇物资回收站", price: 2590 },
     ],
     winner: ME,
-    my: { signup: "通过", deposit: "已退", price: 2510, result: "中标" },
+    my: { signedAt: "09-03 11:20", price: 2510, result: "中标" },
   },
   {
     id: "JJ20260907-001",
@@ -165,9 +165,12 @@ export const bids: MBid[] = [
     basePrice: 2450,
     step: 10,
     deposit: 30000,
+    publishedAt: "09-04 15:00",
     signupEnd: "09-07 12:00",
     bidStart: "09-08 09:00",
     bidEnd: "09-08 12:00",
+    deliverBy: "09-30",
+    settle: "货到对账后 7 日内付款",
     stage: "竞价中",
     relation: "joined",
     signups: [],
@@ -176,7 +179,7 @@ export const bids: MBid[] = [
       { name: "城南再生资源回收站", price: 2420 },
       { name: "利民废旧金属", price: 2440 },
     ],
-    my: { signup: "通过", deposit: "已缴", price: 2410 },
+    my: { signedAt: "09-05 09:40", price: 2410 },
   },
   {
     id: "JJ20260909-015",
@@ -188,14 +191,17 @@ export const bids: MBid[] = [
     basePrice: 3080,
     step: 10,
     deposit: 35000,
+    publishedAt: "09-09 09:00",
     signupEnd: "09-12 12:00",
     bidStart: "09-13 09:00",
     bidEnd: "09-13 18:00",
+    deliverBy: "10-08",
+    settle: "货到对账后 7 日内付款",
     stage: "报名中",
     relation: "joined",
     signups: [],
     quotes: [],
-    my: { signup: "通过", deposit: "未缴" },
+    my: { signedAt: "09-09 15:12" },
   },
   {
     id: "JJ20260910-018",
@@ -207,14 +213,16 @@ export const bids: MBid[] = [
     basePrice: 2480,
     step: 10,
     deposit: 60000,
+    publishedAt: "09-10 10:30",
     signupEnd: "09-14 17:00",
     bidStart: "09-15 09:00",
     bidEnd: "09-15 18:00",
+    deliverBy: "10-20",
+    settle: "货到对账后 10 日内付款",
     stage: "报名中",
     relation: "open",
     signups: [],
     quotes: [],
-    my: { signup: "未报名", deposit: "未缴" },
   },
   {
     id: "JJ20260910-021",
@@ -226,19 +234,22 @@ export const bids: MBid[] = [
     basePrice: 2720,
     step: 10,
     deposit: 80000,
+    publishedAt: "09-10 14:00",
     signupEnd: "09-15 17:00",
     bidStart: "09-16 09:00",
     bidEnd: "09-16 18:00",
+    deliverBy: "10-25",
+    settle: "货到对账后 7 日内付款",
     stage: "报名中",
     relation: "open",
     signups: [],
     quotes: [],
-    my: { signup: "未报名", deposit: "未缴" },
   },
 ]
 
 /* ---------------- 固定价回收 ---------------- */
 export type FixedStage = "审核中" | "挂单中" | "已完成" | "已下架"
+export type ConfirmState = "待确认" | "已确认" | "已拒绝"
 
 export interface MFixed {
   id: string
@@ -249,11 +260,15 @@ export interface MFixed {
   price: number
   planQty: number
   takenQty: number
+  minQty: number
+  publishedAt: string
   validUntil: string
+  deliverBy: string
+  settle: string
   stage: FixedStage
   relation: Relation
-  quotes: { name: string; qty: number; status: "待确认" | "已确认" | "已拒绝" }[]
-  my?: { qty: number; status: "待确认" | "已确认" | "已拒绝" }
+  quotes: { name: string; qty: number; at: string; status: ConfirmState }[]
+  my?: { qty: number; at: string; status: ConfirmState }
 }
 
 export const fixeds: MFixed[] = [
@@ -266,14 +281,18 @@ export const fixeds: MFixed[] = [
     price: 2560,
     planQty: 1000,
     takenQty: 320,
+    minQty: 50,
+    publishedAt: "09-07 09:00",
     validUntil: "09-15",
+    deliverBy: "09-30",
+    settle: "货到对账后 7 日内付款",
     stage: "挂单中",
     relation: "mine",
     quotes: [
-      { name: "城南再生资源回收站", qty: 200, status: "已确认" },
-      { name: "张建国", qty: 120, status: "已确认" },
-      { name: "环宇物资回收站", qty: 150, status: "待确认" },
-      { name: "宏达再生资源", qty: 80, status: "待确认" },
+      { name: "城南再生资源回收站", qty: 200, at: "09-07 10:12", status: "已确认" },
+      { name: "张建国", qty: 120, at: "09-07 14:30", status: "已确认" },
+      { name: "环宇物资回收站", qty: 150, at: "09-08 09:05", status: "待确认" },
+      { name: "宏达再生资源", qty: 80, at: "09-08 11:40", status: "待确认" },
     ],
   },
   {
@@ -285,7 +304,11 @@ export const fixeds: MFixed[] = [
     price: 2530,
     planQty: 700,
     takenQty: 0,
+    minQty: 50,
+    publishedAt: "09-08 16:00",
     validUntil: "09-18",
+    deliverBy: "10-05",
+    settle: "货到对账后 7 日内付款",
     stage: "审核中",
     relation: "mine",
     quotes: [],
@@ -299,10 +322,14 @@ export const fixeds: MFixed[] = [
     price: 2950,
     planQty: 400,
     takenQty: 400,
+    minQty: 100,
+    publishedAt: "09-03 09:00",
     validUntil: "09-10",
+    deliverBy: "09-20",
+    settle: "货到对账后 7 日内付款",
     stage: "已完成",
     relation: "mine",
-    quotes: [{ name: "盛通金属有限公司", qty: 400, status: "已确认" }],
+    quotes: [{ name: "盛通金属有限公司", qty: 400, at: "09-03 10:20", status: "已确认" }],
   },
   {
     id: "GD20260907-005",
@@ -313,11 +340,15 @@ export const fixeds: MFixed[] = [
     price: 2410,
     planQty: 600,
     takenQty: 0,
+    minQty: 50,
+    publishedAt: "09-06 10:00",
     validUntil: "09-12",
+    deliverBy: "09-28",
+    settle: "货到对账后 5 日内付款",
     stage: "挂单中",
     relation: "joined",
     quotes: [],
-    my: { qty: 150, status: "待确认" },
+    my: { qty: 150, at: "09-07 15:20", status: "待确认" },
   },
   {
     id: "GD20260908-020",
@@ -328,7 +359,11 @@ export const fixeds: MFixed[] = [
     price: 2300,
     planQty: 450,
     takenQty: 120,
+    minQty: 30,
+    publishedAt: "09-08 08:30",
     validUntil: "09-20",
+    deliverBy: "10-10",
+    settle: "货到对账后 7 日内付款",
     stage: "挂单中",
     relation: "open",
     quotes: [],
@@ -342,7 +377,11 @@ export const fixeds: MFixed[] = [
     price: 2690,
     planQty: 900,
     takenQty: 260,
+    minQty: 50,
+    publishedAt: "09-09 09:00",
     validUntil: "09-22",
+    deliverBy: "10-15",
+    settle: "货到对账后 7 日内付款",
     stage: "挂单中",
     relation: "open",
     quotes: [],
@@ -350,20 +389,21 @@ export const fixeds: MFixed[] = [
 ]
 
 /* ---------------- 协议回收 ---------------- */
-export type ConfirmState = "待确认" | "已确认" | "已拒绝"
-
 export interface MAgreement {
   id: string
   title: string
   mill: string
+  contractNo: string
   category: string
   qty: number
   price: string
+  unitPrice: number
   deliverBy: string
   sentAt: string
   period: string
+  settle: string
   relation: "mine" | "joined"
-  suppliers: { name: string; state: ConfirmState }[]
+  suppliers: { name: string; qty: number; state: ConfirmState }[]
   myState?: ConfirmState
 }
 
@@ -372,41 +412,50 @@ export const agreements: MAgreement[] = [
     id: "XYD20260908-021",
     title: "重废统废长协 · 9月第2批",
     mill: ME,
+    contractNo: "XY-2026-0012",
     category: "重废",
     qty: 300,
     price: "¥2,620/吨",
+    unitPrice: 2620,
     deliverBy: "09-15",
     sentAt: "09-08 09:20",
     period: "2026-01 ~ 2026-12",
+    settle: "按月对账结算",
     relation: "mine",
     suppliers: [
-      { name: "城南再生资源回收站", state: "待确认" },
-      { name: "环宇物资回收站", state: "已确认" },
+      { name: "城南再生资源回收站", qty: 180, state: "待确认" },
+      { name: "环宇物资回收站", qty: 120, state: "已确认" },
     ],
   },
   {
     id: "XYD20260907-020",
     title: "生铁固定价长协 · 9月",
     mill: ME,
+    contractNo: "XY-2026-0009",
     category: "生铁",
     qty: 300,
     price: "¥2,900/吨",
+    unitPrice: 2900,
     deliverBy: "09-14",
     sentAt: "09-07 11:15",
     period: "2026-03 ~ 2027-02",
+    settle: "按月对账结算",
     relation: "mine",
-    suppliers: [{ name: "盛通金属有限公司", state: "已确认" }],
+    suppliers: [{ name: "盛通金属有限公司", qty: 300, state: "已确认" }],
   },
   {
     id: "XYD20260909-031",
     title: "统废长协 · 9月",
     mill: "宝武钢铁",
+    contractNo: "XY-BW-2026-0031",
     category: "统废",
     qty: 260,
     price: "随行就市 -1.5%",
+    unitPrice: 2380,
     deliverBy: "09-20",
     sentAt: "09-09 10:05",
     period: "2026-09 ~ 2027-08",
+    settle: "按月对账结算",
     relation: "joined",
     suppliers: [],
     myState: "待确认",
@@ -415,12 +464,15 @@ export const agreements: MAgreement[] = [
     id: "XYD20260901-018",
     title: "重废长协 · 9月第1批",
     mill: "华东特钢集团",
+    contractNo: "XY-HD-2026-0018",
     category: "重废",
     qty: 320,
     price: "¥2,590/吨",
+    unitPrice: 2590,
     deliverBy: "09-06",
     sentAt: "09-01 10:05",
     period: "2026-01 ~ 2026-12",
+    settle: "按月对账结算",
     relation: "joined",
     suppliers: [],
     myState: "已确认",
@@ -428,43 +480,229 @@ export const agreements: MAgreement[] = [
 ]
 
 /* ---------------- 订单 ---------------- */
-// side: buy 我方为采购方 / sell 我方为供货方
-// step: 0 合同签署 1 收发货 2 对账 3 货款 4 完成
+// side: buy 我方为采购方（钢厂）/ sell 我方为供货方
+export interface MDelivery {
+  id: string
+  plate: string
+  date: string
+  qty: number
+  received?: number
+  state: "在途" | "已收货"
+}
+
 export interface MOrder {
   id: string
   side: "buy" | "sell"
   channel: "竞价" | "固定价" | "协议"
+  sourceId: string
+  sourceTitle: string
   counterpart: string
   category: string
   qty: number
   unitPrice: number
   createdAt: string
-  step: number
-  delivered: number
+  settle: string
+  contract?: { no: string; sentAt: string; state: "待确认" | "已确认"; signedAt?: string }
+  deliveries: MDelivery[]
+  recon?: { no: string; sentAt: string; netQty: number; deduct: number; amount: number; state: "待确认" | "已确认"; confirmedAt?: string }
+  payment?: { no: string; amount: number; paidAt: string; account: string; state: "待确认" | "已收款"; confirmedAt?: string }
+  invoice?: { type: "专票" | "普票"; title: string; taxNo: string; email: string; appliedAt: string; state: "已申请" | "已开具" }
 }
 
 export const orders: MOrder[] = [
-  { id: "DD20260907-013", side: "buy", channel: "竞价", counterpart: "华东再生资源", category: "重废", qty: 500, unitPrice: 2560, createdAt: "09-07", step: 1, delivered: 320 },
-  { id: "DD20260906-010", side: "buy", channel: "协议", counterpart: "城南再生资源回收站", category: "统废", qty: 820, unitPrice: 2405, createdAt: "09-06", step: 2, delivered: 820 },
-  { id: "DD20260908-016", side: "buy", channel: "固定价", counterpart: "城南再生资源回收站", category: "重废", qty: 200, unitPrice: 2560, createdAt: "09-08", step: 0, delivered: 0 },
-  { id: "DD20260905-007", side: "buy", channel: "固定价", counterpart: "盛通金属有限公司", category: "生铁", qty: 400, unitPrice: 2950, createdAt: "09-05", step: 3, delivered: 400 },
-  { id: "DD20260906-004", side: "sell", channel: "竞价", counterpart: "沙钢集团", category: "重废", qty: 420, unitPrice: 2510, createdAt: "09-06", step: 1, delivered: 180 },
-  { id: "DD20260902-011", side: "sell", channel: "协议", counterpart: "华东特钢集团", category: "重废", qty: 320, unitPrice: 2590, createdAt: "09-02", step: 3, delivered: 320 },
-  { id: "DD20260828-002", side: "sell", channel: "固定价", counterpart: "华东特钢集团", category: "生铁", qty: 400, unitPrice: 2950, createdAt: "08-28", step: 4, delivered: 400 },
-  { id: "DD20260825-009", side: "buy", channel: "竞价", counterpart: "环宇物资回收站", category: "重废", qty: 420, unitPrice: 2620, createdAt: "08-25", step: 4, delivered: 420 },
+  {
+    id: "DD20260907-013",
+    side: "buy",
+    channel: "竞价",
+    sourceId: "JJ20260907-003",
+    sourceTitle: "重型废钢竞价回收",
+    counterpart: "华东再生资源",
+    category: "重废",
+    qty: 500,
+    unitPrice: 2560,
+    createdAt: "09-08",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT20260908-013", sentAt: "09-08 19:00", state: "已确认", signedAt: "09-08 20:15" },
+    deliveries: [
+      { id: "FH01", plate: "苏E·8K261", date: "09-09 08:30", qty: 120, received: 119.6, state: "已收货" },
+      { id: "FH02", plate: "苏E·3M705", date: "09-09 13:10", qty: 100, received: 99.8, state: "已收货" },
+      { id: "FH03", plate: "苏E·8K261", date: "09-10 09:05", qty: 100, received: 100, state: "已收货" },
+      { id: "FH04", plate: "苏E·6Q138", date: "09-10 14:40", qty: 80, state: "在途" },
+      { id: "FH05", plate: "苏E·3M705", date: "09-10 15:20", qty: 60, state: "在途" },
+    ],
+  },
+  {
+    id: "DD20260908-016",
+    side: "buy",
+    channel: "固定价",
+    sourceId: "GD20260907-011",
+    sourceTitle: "一口价收重废",
+    counterpart: "城南再生资源回收站",
+    category: "重废",
+    qty: 200,
+    unitPrice: 2560,
+    createdAt: "09-08",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT20260908-016", sentAt: "09-08 16:30", state: "待确认" },
+    deliveries: [],
+  },
+  {
+    id: "DD20260906-010",
+    side: "buy",
+    channel: "协议",
+    sourceId: "XYD20260907-020",
+    sourceTitle: "生铁固定价长协 · 9月",
+    counterpart: "盛通金属有限公司",
+    category: "生铁",
+    qty: 300,
+    unitPrice: 2900,
+    createdAt: "09-07",
+    settle: "按月对账结算",
+    contract: { no: "HT20260907-010", sentAt: "09-07 12:00", state: "已确认", signedAt: "09-07 14:20" },
+    deliveries: [
+      { id: "FH01", plate: "皖E·2H330", date: "09-08 09:00", qty: 150, received: 149.2, state: "已收货" },
+      { id: "FH02", plate: "皖E·5T912", date: "09-09 10:20", qty: 150, received: 150, state: "已收货" },
+    ],
+    recon: { no: "DZ20260910-010", sentAt: "09-10 10:00", netQty: 299.2, deduct: 0.8, amount: 867_680, state: "待确认" },
+  },
+  {
+    id: "DD20260905-007",
+    side: "buy",
+    channel: "固定价",
+    sourceId: "GD20260906-009",
+    sourceTitle: "一口价收生铁",
+    counterpart: "盛通金属有限公司",
+    category: "生铁",
+    qty: 400,
+    unitPrice: 2950,
+    createdAt: "09-03",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT20260903-007", sentAt: "09-03 11:00", state: "已确认", signedAt: "09-03 15:40" },
+    deliveries: [
+      { id: "FH01", plate: "皖E·2H330", date: "09-04 08:20", qty: 200, received: 199.5, state: "已收货" },
+      { id: "FH02", plate: "皖E·5T912", date: "09-05 09:10", qty: 200, received: 200, state: "已收货" },
+    ],
+    recon: { no: "DZ20260906-007", sentAt: "09-06 10:00", netQty: 399.5, deduct: 0.5, amount: 1_178_525, state: "已确认", confirmedAt: "09-06 16:00" },
+    payment: { no: "FK20260908-007", amount: 1_178_525, paidAt: "09-08 10:30", account: "工商银行 **** 6021", state: "已收款", confirmedAt: "09-08 14:10" },
+  },
+  {
+    id: "DD20260906-004",
+    side: "sell",
+    channel: "竞价",
+    sourceId: "JJ20260905-004",
+    sourceTitle: "钢筋头竞价回收",
+    counterpart: "沙钢集团",
+    category: "重废",
+    qty: 420,
+    unitPrice: 2510,
+    createdAt: "09-06",
+    settle: "货到对账后 5 日内付款",
+    contract: { no: "HT-SG-20260906-004", sentAt: "09-06 19:30", state: "待确认" },
+    deliveries: [],
+  },
+  {
+    id: "DD20260903-015",
+    side: "sell",
+    channel: "协议",
+    sourceId: "XYD20260901-018",
+    sourceTitle: "重废长协 · 9月第1批",
+    counterpart: "华东特钢集团",
+    category: "重废",
+    qty: 320,
+    unitPrice: 2590,
+    createdAt: "09-02",
+    settle: "按月对账结算",
+    contract: { no: "HT-HD-20260902-015", sentAt: "09-02 09:00", state: "已确认", signedAt: "09-02 10:30" },
+    deliveries: [
+      { id: "FH01", plate: "苏B·7D520", date: "09-03 08:00", qty: 160, received: 159.4, state: "已收货" },
+      { id: "FH02", plate: "苏B·1R886", date: "09-04 08:30", qty: 160, received: 159.8, state: "已收货" },
+    ],
+    recon: { no: "DZ-HD-20260906-015", sentAt: "09-06 15:00", netQty: 319.2, deduct: 0.8, amount: 826_728, state: "待确认" },
+  },
+  {
+    id: "DD20260902-011",
+    side: "sell",
+    channel: "固定价",
+    sourceId: "GD20260901-006",
+    sourceTitle: "一口价收生铁",
+    counterpart: "华东特钢集团",
+    category: "生铁",
+    qty: 400,
+    unitPrice: 2950,
+    createdAt: "09-01",
+    settle: "货到对账后 5 日内付款",
+    contract: { no: "HT-HD-20260901-011", sentAt: "09-01 10:00", state: "已确认", signedAt: "09-01 11:20" },
+    deliveries: [
+      { id: "FH01", plate: "苏B·7D520", date: "09-02 08:00", qty: 200, received: 200, state: "已收货" },
+      { id: "FH02", plate: "苏B·1R886", date: "09-03 08:30", qty: 200, received: 199.6, state: "已收货" },
+    ],
+    recon: { no: "DZ-HD-20260904-011", sentAt: "09-04 10:00", netQty: 399.6, deduct: 0.4, amount: 1_178_820, state: "已确认", confirmedAt: "09-04 15:30" },
+    payment: { no: "FK-HD-20260908-011", amount: 1_178_820, paidAt: "09-08 09:40", account: "建设银行 **** 3318", state: "待确认" },
+  },
+  {
+    id: "DD20260904-020",
+    side: "sell",
+    channel: "固定价",
+    sourceId: "GD20260903-002",
+    sourceTitle: "一口价收统废",
+    counterpart: "宝武钢铁",
+    category: "统废",
+    qty: 150,
+    unitPrice: 2400,
+    createdAt: "09-04",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT-BW-20260904-020", sentAt: "09-04 10:00", state: "已确认", signedAt: "09-04 11:00" },
+    deliveries: [{ id: "FH01", plate: "沪A·9C211", date: "09-10 07:50", qty: 75, state: "在途" }],
+  },
+  {
+    id: "DD20260828-002",
+    side: "sell",
+    channel: "竞价",
+    sourceId: "JJ20260825-001",
+    sourceTitle: "重废竞价回收",
+    counterpart: "中天钢铁",
+    category: "重废",
+    qty: 300,
+    unitPrice: 2480,
+    createdAt: "08-28",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT-ZT-20260828-002", sentAt: "08-28 18:00", state: "已确认", signedAt: "08-28 19:10" },
+    deliveries: [
+      { id: "FH01", plate: "苏D·5A603", date: "08-29 08:00", qty: 150, received: 150, state: "已收货" },
+      { id: "FH02", plate: "苏D·2B417", date: "08-30 08:00", qty: 150, received: 149.5, state: "已收货" },
+    ],
+    recon: { no: "DZ-ZT-20260831-002", sentAt: "08-31 10:00", netQty: 299.5, deduct: 0.5, amount: 742_760, state: "已确认", confirmedAt: "08-31 14:00" },
+    payment: { no: "FK-ZT-20260903-002", amount: 742_760, paidAt: "09-03 10:00", account: "工商银行 **** 6021", state: "已收款", confirmedAt: "09-03 11:20" },
+    invoice: { type: "专票", title: "中天钢铁集团有限公司", taxNo: "91320400MA1N2K3X8P", email: "finance@zenith.com", appliedAt: "09-03 15:00", state: "已开具" },
+  },
+  {
+    id: "DD20260825-009",
+    side: "buy",
+    channel: "竞价",
+    sourceId: "JJ20260822-002",
+    sourceTitle: "重废竞价回收",
+    counterpart: "环宇物资回收站",
+    category: "重废",
+    qty: 420,
+    unitPrice: 2620,
+    createdAt: "08-25",
+    settle: "货到对账后 7 日内付款",
+    contract: { no: "HT20260825-009", sentAt: "08-25 18:00", state: "已确认", signedAt: "08-25 20:00" },
+    deliveries: [
+      { id: "FH01", plate: "浙F·3G118", date: "08-26 08:00", qty: 210, received: 210, state: "已收货" },
+      { id: "FH02", plate: "浙F·8H902", date: "08-27 08:00", qty: 210, received: 209.6, state: "已收货" },
+    ],
+    recon: { no: "DZ20260828-009", sentAt: "08-28 10:00", netQty: 419.6, deduct: 0.4, amount: 1_099_352, state: "已确认", confirmedAt: "08-28 15:00" },
+    payment: { no: "FK20260830-009", amount: 1_099_352, paidAt: "08-30 10:00", account: "工商银行 **** 6021", state: "已收款", confirmedAt: "08-30 11:00" },
+    invoice: { type: "专票", title: "演示集团有限公司", taxNo: "91320500MA1X7Y8Z9Q", email: "finance@demo.com", appliedAt: "08-30 14:00", state: "已开具" },
+  },
 ]
 
-export const orderSteps = {
-  buy: ["签署合同", "确认收货", "发起对账", "支付货款"],
-  sell: ["签署合同", "登记发货", "确认对账", "确认收款"],
-} as const
+export const orderStages = ["合同", "收发货", "对账", "结算", "开票"] as const
 
-export const orderStepTitle = {
-  buy: ["合同", "收货", "对账", "付款", "完成"],
-  sell: ["合同", "发货", "对账", "收款", "完成"],
-} as const
+export const MY_TAX = { title: "演示集团有限公司", taxNo: "91320500MA1X7Y8Z9Q", email: "finance@demo.com" }
 
-/* ---------------- 合作基地 / 邀约 ---------------- */
+/* ---------------- 合作基地 ---------------- */
 export interface MBase {
   id: string
   name: string
@@ -480,64 +718,10 @@ export const bases: MBase[] = [
   { id: "B004", name: "宁波北仑金属回收基地", region: "浙江·宁波", category: "统废/生铁", status: "已邀请" },
 ]
 
-export interface MInvite {
-  id: string
-  mill: string
-  region: string
-  category: string
-  invitedAt: string
-  status: "待回复" | "已接受" | "已拒绝"
-}
-
-export const invites: MInvite[] = [
-  { id: "IV001", mill: "华东特钢集团", region: "江苏·苏州", category: "重废/统废", invitedAt: "09-08", status: "待回复" },
-  { id: "IV002", mill: "江南钢铁股份", region: "江苏·南京", category: "生铁/重废", invitedAt: "09-05", status: "待回复" },
-  { id: "IV003", mill: "宝武再生资源", region: "上海·宝山", category: "统废", invitedAt: "08-28", status: "已接受" },
-]
-
-/* ---------------- 反向开票（自然人） ---------------- */
-export const REVERSE_LIMIT = 5_000_000
-
-export interface MReverse {
-  id: string
-  name: string
-  orderId: string
-  amount: number
-  used: number
-  status: "待开票" | "已开票"
-}
-
-export const reverses: MReverse[] = [
-  { id: "R1", name: "张建国", orderId: "DD20260918-031", amount: 159_000, used: 843_500, status: "待开票" },
-  { id: "R2", name: "李秀兰", orderId: "DD20260922-052", amount: 396_000, used: 4_760_000, status: "待开票" },
-  { id: "R3", name: "王志强", orderId: "DD20260910-020", amount: 216_450, used: 0, status: "待开票" },
-  { id: "R4", name: "陈美华", orderId: "DD20260710-024", amount: 964_000, used: 2_180_000, status: "已开票" },
-]
-
-/* ---------------- 发票 ---------------- */
-export interface MInvoice {
-  id: string
-  title: string
-  amount: number
-  type: "专票" | "普票"
-  date: string
-  status: "已开具" | "已认证"
-}
-
-export const invoices: MInvoice[] = [
-  { id: "FP20260907-013", title: "华东再生资源", amount: 1_280_000, type: "专票", date: "09-08", status: "已开具" },
-  { id: "FP20260906-010", title: "城南再生资源回收站", amount: 1_972_100, type: "专票", date: "09-07", status: "已开具" },
-  { id: "FP20260905-007", title: "盛通金属有限公司", amount: 1_180_000, type: "专票", date: "09-06", status: "已认证" },
-]
-
-export const categories = ["重废", "统废", "生铁", "中废", "剪切料", "不锈钢"]
-
-export const supplierPool = ["城南再生资源回收站", "环宇物资回收站", "盛通金属有限公司", "利民废旧金属", "宏达再生资源"]
-
 export function yuan(n: number) {
-  return `¥${n.toLocaleString("en-US")}`
+  return `¥${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 }
 
-export function wan(n: number) {
-  return n >= 10000 ? `${(n / 10000).toLocaleString("en-US", { maximumFractionDigits: 2 })}万` : `${n}`
+export function ton(n: number) {
+  return n.toLocaleString("en-US", { maximumFractionDigits: 1 })
 }

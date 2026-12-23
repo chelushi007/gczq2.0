@@ -7,10 +7,9 @@ import { NavBar } from "./ui"
 import { HomeTab } from "./pages/home"
 import { BizTab } from "./pages/biz"
 import { OrdersTab, OrderDetail } from "./pages/orders"
-import { BasesPage, InvitesPage, InvoicesPage, MeTab, PaymentsPage, ReversePage } from "./pages/me"
+import { BasesPage, InvoicesPage, MeTab } from "./pages/me"
 import { BidDetail } from "./pages/bid-detail"
 import { AgreementDetail, FixedDetail } from "./pages/fixed-detail"
-import { PublishPage } from "./pages/publish"
 
 const tabs: { key: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "home", label: "首页", icon: Home },
@@ -24,25 +23,17 @@ const tabTitle: Record<Tab, string> = { home: "钢厂专区", biz: "回收", ord
 function routeTitle(r: Route) {
   switch (r.name) {
     case "bid":
-      return "竞价详情"
+      return "竞价需求单"
     case "fixed":
-      return "一口价详情"
+      return "固定价需求单"
     case "agreement":
-      return "协议单"
+      return "协议需求单"
     case "order":
       return "订单详情"
-    case "publish":
-      return "发布回收"
-    case "payments":
-      return r.side === "buy" ? "货款支付" : "货款收取"
     case "invoices":
       return "发票"
-    case "reverse":
-      return "反向开票"
     case "bases":
       return "合作基地"
-    case "invites":
-      return "合作邀约"
   }
 }
 
@@ -56,18 +47,10 @@ function RoutePage({ r }: { r: Route }) {
       return <AgreementDetail id={r.id} />
     case "order":
       return <OrderDetail id={r.id} />
-    case "publish":
-      return <PublishPage mode={r.mode} />
-    case "payments":
-      return <PaymentsPage side={r.side} />
     case "invoices":
       return <InvoicesPage />
-    case "reverse":
-      return <ReversePage />
     case "bases":
       return <BasesPage />
-    case "invites":
-      return <InvitesPage />
   }
 }
 

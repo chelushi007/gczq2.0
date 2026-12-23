@@ -294,6 +294,76 @@ export function Stepper({ steps, current }: { steps: readonly string[]; current:
   )
 }
 
+export function Block({
+  title,
+  extra,
+  children,
+  className,
+}: {
+  title: string
+  extra?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn("rounded-xl bg-card", className)}>
+      <header className="flex items-center justify-between px-3.5 pb-2 pt-3">
+        <h3 className="text-[14px] font-semibold text-foreground">{title}</h3>
+        {extra}
+      </header>
+      <div className="px-3.5 pb-3.5">{children}</div>
+    </section>
+  )
+}
+
+export function Timeline({ items }: { items: { label: string; time?: string; done: boolean }[] }) {
+  return (
+    <ol className="flex flex-col">
+      {items.map((it, i) => {
+        const last = i === items.length - 1
+        const active = !it.done && (i === 0 || items[i - 1].done)
+        return (
+          <li key={it.label} className="flex gap-3">
+            <div className="flex flex-col items-center">
+              <span
+                className={cn(
+                  "mt-1 size-2 shrink-0 rounded-full",
+                  it.done ? "bg-primary" : active ? "bg-card ring-2 ring-primary" : "bg-border",
+                )}
+              />
+              {!last && <span className={cn("w-px flex-1", it.done ? "bg-primary/60" : "bg-border")} />}
+            </div>
+            <div className={cn("flex flex-1 items-start justify-between gap-2 text-[13px]", !last && "pb-3.5")}>
+              <span className={active ? "font-semibold text-foreground" : it.done ? "text-foreground" : "text-muted-foreground"}>
+                {it.label}
+              </span>
+              {it.time && <span className="tabular-nums text-muted-foreground">{it.time}</span>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4 border-b border-border text-[14px] last:border-b-0">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <div className="flex min-w-0 flex-1 justify-end text-right text-foreground">{children}</div>
+    </div>
+  )
+}
+
+export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted-foreground">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-primary" />
+      {children}
+    </label>
+  )
+}
+
 export function Empty() {
   return <div className="py-16 text-center text-[13px] text-muted-foreground">暂无数据</div>
 }

@@ -2,143 +2,143 @@
 
 import { useState } from "react"
 import { yuan } from "@/lib/miniapp-data"
-import { useMini } from "../store"
-import { BottomBar, Btn, Card, KV, NumberInput, Price, SectionTitle, Sheet, Tag } from "../ui"
+import { useMini, ME } from "../store"
+import { Block, BottomBar, Btn, Card, KV, Price, Sheet, Tag } from "../ui"
+import { RelatedOrders } from "./related-orders"
 
 export function FixedDetail({ id }: { id: string }) {
   const { state, has, dispatch } = useMini()
+  const [target, setTarget] = useState<{ name: string; ok: boolean } | null>(null)
   const f = state.fixeds.find((x) => x.id === id)
-  const [open, setOpen] = useState(false)
-  const [qty, setQty] = useState(100)
   if (!f) return null
 
   const mine = f.relation === "mine"
-  const remain = f.planQty - f.takenQty
   const pct = Math.round((f.takenQty / f.planQty) * 100)
-
-  let actions: React.ReactNode = null
-  if (mine && has("purchase") && f.stage === "挂单中")
-    actions = (
-      <Btn variant="outline" onClick={() => dispatch({ type: "fixed/off", id: f.id })}>
-        下架
-      </Btn>
-    )
-  if (!mine && has("supply") && f.stage === "挂单中" && !f.my)
-    actions = (
-      <Btn
-        onClick={() => {
-          setQty(Math.min(100, remain))
-          setOpen(true)
-        }}
-      >
-        报价
-      </Btn>
-    )
+  const canReview = mine && has("purchase")
+  const pending = f.quotes.filter((q) => q.status === "待确认")
+  const targetQuote = target && f.quotes.find((q) => q.name === target.name)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
         <Card>
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-[16px] font-semibold">{f.title}</h2>
-            <Tag>{f.my?.status ?? f.stage}</Tag>
+            <h2 className="text-[16px] font-semibold leading-snug">{f.title}</h2>
+            <Tag>{f.stage}</Tag>
           </div>
-          <p className="mt-1 text-[12px] text-muted-foreground">
+          <div className="mt-1 text-[12px] text-muted-foreground">
             {f.id} · {mine ? f.region : `${f.mill} · ${f.region}`}
-          </p>
-          <div className="mt-3 flex items-end justify-between">
-            <Price value={f.price} className="text-[24px] text-primary" />
-            <span className="text-[12px] text-muted-foreground">至 {f.validUntil}</span>
           </div>
-          <div className="mt-3 flex items-center justify-between text-[12px]">
-            <span className="text-muted-foreground">已成交 {f.takenQty} 吨</span>
-            <span className="text-muted-foreground">计划 {f.planQty} 吨</span>
+          <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted px-3 py-2.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-muted-foreground">收购价</span>
+              <Price value={f.price} className="text-[17px] text-primary" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-muted-foreground">剩余可收</span>
+              <span className="text-[17px] font-semibold tabular-nums">
+                {f.planQty - f.takenQty}
+                <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">吨</span>
+              </span>
+            </div>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+          <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="tabular-nums">
+              {f.takenQty}/{f.planQty} 吨
+            </span>
           </div>
-        </Card>
-
-        <Card>
-          <KV
-            rows={[
-              ["品类", f.category],
-              ["剩余可报", `${remain} 吨`],
-              ["报名费 / 保证金", "免收"],
-            ]}
-          />
         </Card>
 
         {f.my && (
-          <Card>
-            <SectionTitle>我的报价</SectionTitle>
+          <Block title="我的报价">
             <KV
               rows={[
                 ["报量", `${f.my.qty} 吨`],
-                ["预计金额", yuan(f.my.qty * f.price)],
-                ["状态", <Tag key="s">{f.my.status}</Tag>],
+                ["金额", yuan(f.my.qty * f.price)],
+                ["报价时间", f.my.at],
+                ["确认状态", <Tag key="s">{f.my.status}</Tag>],
               ]}
             />
-          </Card>
+          </Block>
         )}
 
         {mine && f.quotes.length > 0 && (
-          <Card className="p-0">
-            <div className="px-3.5 pt-3">
-              <SectionTitle>报价</SectionTitle>
-            </div>
-            <ul className="divide-y divide-border">
+          <Block
+            title="报价确认"
+            extra={pending.length > 0 && <span className="text-[12px] text-amber-700">{pending.length} 条待确认</span>}
+          >
+            <ul className="flex flex-col divide-y divide-border">
               {f.quotes.map((q) => (
-                <li key={q.name} className="flex items-center gap-2 px-3.5 py-3">
-                  <div className="flex flex-1 flex-col">
-                    <span className="text-[13px]">{q.name}</span>
-                    <span className="text-[12px] tabular-nums text-muted-foreground">{q.qty} 吨</span>
-                  </div>
-                  {q.status === "待确认" && has("purchase") && f.stage === "挂单中" ? (
-                    <>
-                      <Btn size="sm" variant="ghost" onClick={() => dispatch({ type: "fixed/review", id: f.id, name: q.name, ok: false })}>
-                        拒绝
-                      </Btn>
-                      <Btn
-                        size="sm"
-                        disabled={q.qty > remain}
-                        onClick={() => dispatch({ type: "fixed/review", id: f.id, name: q.name, ok: true })}
-                      >
-                        确认
-                      </Btn>
-                    </>
-                  ) : (
+                <li key={q.name} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[13px] font-medium">{q.name}</span>
                     <Tag>{q.status}</Tag>
-                  )}
+                  </div>
+                  <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+                    <span className="tabular-nums">
+                      {q.qty} 吨 · {yuan(q.qty * f.price)} · {q.at}
+                    </span>
+                    {q.status === "待确认" && canReview && (
+                      <span className="flex gap-2">
+                        <Btn size="sm" variant="ghost" onClick={() => setTarget({ name: q.name, ok: false })}>
+                          拒绝
+                        </Btn>
+                        <Btn size="sm" onClick={() => setTarget({ name: q.name, ok: true })}>
+                          确认
+                        </Btn>
+                      </span>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
-          </Card>
+          </Block>
         )}
+
+        <Block title="需求信息">
+          <KV
+            rows={[
+              ["品类", f.category],
+              ["计划收购", `${f.planQty} 吨`],
+              ["起报量", `${f.minQty} 吨`],
+              ["有效期至", f.validUntil],
+              ["交付期限", f.deliverBy],
+              ["结算方式", f.settle],
+              ["发布时间", f.publishedAt],
+            ]}
+          />
+        </Block>
+
+        <RelatedOrders sourceId={f.id} />
       </div>
 
-      {actions && <BottomBar>{actions}</BottomBar>}
-
-      <Sheet open={open} title="报价" onClose={() => setOpen(false)}>
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-between text-[12px] text-muted-foreground">
-            <span>一口价 {f.price.toLocaleString("en-US")} 元/吨</span>
-            <span>剩余 {remain} 吨</span>
+      <Sheet open={!!targetQuote} title={target?.ok ? "确认报价" : "拒绝报价"} onClose={() => setTarget(null)}>
+        {targetQuote && target && (
+          <div className="flex flex-col gap-4">
+            <KV
+              rows={[
+                ["供应商", targetQuote.name],
+                ["报量", `${targetQuote.qty} 吨`],
+                ["单价", `${f.price.toLocaleString("en-US")} 元/吨`],
+                ["金额", <span key="a" className="font-semibold">{yuan(targetQuote.qty * f.price)}</span>],
+              ]}
+            />
+            <div className="flex">
+              <Btn
+                variant={target.ok ? "primary" : "ghost"}
+                onClick={() => {
+                  dispatch({ type: "fixed/review", id: f.id, name: target.name, ok: target.ok })
+                  setTarget(null)
+                }}
+              >
+                {target.ok ? "确认" : "拒绝"}
+              </Btn>
+            </div>
           </div>
-          <NumberInput value={qty} onChange={setQty} step={10} min={1} max={remain} suffix="吨" />
-          <div className="flex justify-between text-[13px]">
-            <span className="text-muted-foreground">预计金额</span>
-            <span className="font-semibold tabular-nums">{yuan(qty * f.price)}</span>
-          </div>
-          <div className="flex">
-            <Btn
-              disabled={qty < 1 || qty > remain}
-              onClick={() => (dispatch({ type: "fixed/quote", id: f.id, qty }), setOpen(false))}
-            >
-              提交报价
-            </Btn>
-          </div>
-        </div>
+        )}
       </Sheet>
     </div>
   )
@@ -146,74 +146,107 @@ export function FixedDetail({ id }: { id: string }) {
 
 export function AgreementDetail({ id }: { id: string }) {
   const { state, has, dispatch } = useMini()
+  const [action, setAction] = useState<boolean | null>(null)
   const g = state.agreements.find((x) => x.id === id)
   if (!g) return null
+
   const mine = g.relation === "mine"
-  const actionable = !mine && has("supply") && g.myState === "待确认"
+  const canConfirm = !mine && g.myState === "待确认" && has("supply")
+  const confirmed = g.suppliers.filter((s) => s.state === "已确认").length
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
         <Card>
           <div className="flex items-start justify-between gap-2">
-            <h2 className="text-[16px] font-semibold">{g.title}</h2>
-            {!mine && <Tag>{g.myState}</Tag>}
+            <h2 className="text-[16px] font-semibold leading-snug">{g.title}</h2>
+            <Tag>{mine ? (confirmed === g.suppliers.length ? "已确认" : "待确认") : g.myState}</Tag>
           </div>
-          <p className="mt-1 text-[12px] text-muted-foreground">
-            {g.id}
-            {!mine && ` · ${g.mill}`}
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3">
-            <div>
-              <div className="text-[11px] text-muted-foreground">采购量</div>
-              <div className="text-[16px] font-semibold tabular-nums">
+          <div className="mt-1 text-[12px] text-muted-foreground">
+            {g.id} · {mine ? `下发 ${g.suppliers.length} 家` : g.mill}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted px-3 py-2.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-muted-foreground">协议价</span>
+              <span className="text-[17px] font-semibold text-primary">{g.price}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-muted-foreground">数量</span>
+              <span className="text-[17px] font-semibold tabular-nums">
                 {g.qty}
                 <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">吨</span>
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">结算价</div>
-              <div className="text-[16px] font-semibold">{g.price}</div>
+              </span>
             </div>
           </div>
-        </Card>
-
-        <Card>
-          <KV
-            rows={[
-              ["品类", g.category],
-              ["交付截止", g.deliverBy],
-              ["发单时间", g.sentAt],
-              ["协议周期", g.period],
-            ]}
-          />
         </Card>
 
         {mine && (
-          <Card className="p-0">
-            <div className="px-3.5 pt-3">
-              <SectionTitle>供应商确认</SectionTitle>
-            </div>
-            <ul className="divide-y divide-border">
+          <Block title="供应商确认" extra={<span className="text-[12px] text-muted-foreground">{confirmed}/{g.suppliers.length}</span>}>
+            <ul className="flex flex-col divide-y divide-border">
               {g.suppliers.map((s) => (
-                <li key={s.name} className="flex items-center justify-between px-3.5 py-3">
-                  <span className="text-[13px]">{s.name}</span>
+                <li key={s.name} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="truncate text-[13px] font-medium">{s.name}</span>
+                    <span className="text-[12px] tabular-nums text-muted-foreground">{s.qty} 吨</span>
+                  </div>
                   <Tag>{s.state}</Tag>
                 </li>
               ))}
             </ul>
-          </Card>
+          </Block>
         )}
+
+        <Block title="协议信息">
+          <KV
+            rows={[
+              ["长协合同", g.contractNo],
+              ["协议期", g.period],
+              ["品类", g.category],
+              ["数量", `${g.qty} 吨`],
+              ["价格", g.price],
+              ["交付期限", g.deliverBy],
+              ["结算方式", g.settle],
+              ["下发时间", g.sentAt],
+            ]}
+          />
+        </Block>
+
+        <RelatedOrders sourceId={g.id} />
       </div>
 
-      {actionable && (
+      {canConfirm && (
         <BottomBar>
-          <Btn variant="outline" onClick={() => dispatch({ type: "agreement/confirm", id: g.id, ok: false })}>
+          <Btn variant="ghost" className="max-w-28" onClick={() => setAction(false)}>
             拒绝
           </Btn>
-          <Btn onClick={() => dispatch({ type: "agreement/confirm", id: g.id, ok: true })}>确认接单</Btn>
+          <Btn onClick={() => setAction(true)}>确认报价</Btn>
         </BottomBar>
       )}
+
+      <Sheet open={action !== null} title={action ? "确认报价" : "拒绝报价"} onClose={() => setAction(null)}>
+        <div className="flex flex-col gap-4">
+          <KV
+            rows={[
+              ["钢厂", g.mill],
+              ["供货方", ME],
+              ["品类 / 数量", `${g.category} · ${g.qty} 吨`],
+              ["价格", g.price],
+              ["交付期限", g.deliverBy],
+            ]}
+          />
+          <div className="flex">
+            <Btn
+              variant={action ? "primary" : "ghost"}
+              onClick={() => {
+                dispatch({ type: "agreement/confirm", id: g.id, ok: !!action })
+                setAction(null)
+              }}
+            >
+              {action ? "确认" : "拒绝"}
+            </Btn>
+          </div>
+        </div>
+      </Sheet>
     </div>
   )
 }

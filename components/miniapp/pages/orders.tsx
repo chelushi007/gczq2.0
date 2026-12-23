@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { cn } from "@/lib/utils"
-import { MY_TAX, orderStages, ton, yuan, type MOrder } from "@/lib/miniapp-data"
+import { MY_TAX, orderStages, photosOf, ton, yuan, type MOrder } from "@/lib/miniapp-data"
 import {
   actionLabel,
   orderAction,
@@ -16,7 +16,7 @@ import {
   type OrderActionKey,
   type OrderFilter,
 } from "../store"
-import { Block, BottomBar, Btn, Card, Chips, Empty, Field, KV, Segmented, Sheet, Stepper, Tag } from "../ui"
+import { Block, BottomBar, Btn, Card, Chips, Empty, Field, Gallery, KV, Segmented, Sheet, Stepper, Tag } from "../ui"
 
 type Side = "all" | "buy" | "sell"
 
@@ -242,6 +242,10 @@ export function OrderDetail({ id }: { id: string }) {
             )}
           </Block>
         )}
+
+        <Block title="物资图片">
+          <Gallery images={photosOf(o.category)} title={o.sourceTitle} />
+        </Block>
 
         <Block title="订单信息">
           <KV

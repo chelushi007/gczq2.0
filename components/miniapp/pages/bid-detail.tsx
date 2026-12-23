@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { cn } from "@/lib/utils"
-import { yuan, type BidStage } from "@/lib/miniapp-data"
+import { photosOf, yuan, type BidStage } from "@/lib/miniapp-data"
 import { canSignup, lowestQuote, myBidRank, useMini, ME } from "../store"
-import { Block, BottomBar, Btn, Card, KV, Price, Sheet, Stepper, Tag } from "../ui"
+import { Block, BottomBar, Btn, Card, Gallery, KV, Price, Sheet, Stepper, Tag } from "../ui"
 import { RelatedOrders } from "./related-orders"
 
 const stageIndex: Record<BidStage, number> = { 审核中: 0, 报名中: 0, 竞价中: 1, 待定标: 2, 已成交: 4, 已流标: 4 }
@@ -69,6 +69,10 @@ export function BidDetail({ id }: { id: string }) {
             />
           </Block>
         )}
+
+        <Block title="物资图片">
+          <Gallery images={photosOf(b.category)} title={b.title} />
+        </Block>
 
         <Block title="需求信息">
           <KV

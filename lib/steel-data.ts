@@ -3,6 +3,7 @@
 export type WorkspaceKey =
   | "portal-home"
   | "portal-steel"
+  | "portal-miniapp"
   | "mill"
   | "station"
   | "supplier"
@@ -28,6 +29,7 @@ export const workspaceNav: NavGroup[] = [
     children: [
       { key: "portal-home", label: "首页", desc: "盘古循环资源" },
       { key: "portal-steel", label: "钢厂专区", desc: "专区频道" },
+      { key: "portal-miniapp", label: "微信小程序", desc: "钢厂专区" },
     ],
   },
   {
@@ -50,6 +52,7 @@ export const workspaceNav: NavGroup[] = [
 export const designNav: { key: WorkspaceKey; label: string }[] = [
   { key: "portal-home", label: "门户 · 首页" },
   { key: "portal-steel", label: "门户 · 钢厂专区" },
+  { key: "portal-miniapp", label: "门户 · 微信小程序" },
   { key: "mill", label: "工作台 · 钢厂" },
   { key: "station", label: "工作台 · 回收基地" },
   { key: "supplier", label: "工作台 · 供应商" },

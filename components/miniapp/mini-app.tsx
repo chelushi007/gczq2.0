@@ -133,7 +133,7 @@ export function MiniApp() {
         </>
       ) : (
         <>
-          <NavBar title={tabTitle[tab]} tone={brand ? "brand" : "light"} />
+          {tab !== "home" && <NavBar title={tabTitle[tab]} />}
           <div className="min-h-0 flex-1 overflow-y-auto pb-4">
             {tab === "home" && <HomeTab />}
             {tab === "biz" && <BizTab />}

@@ -60,12 +60,13 @@ export function NavBar({
   )
 }
 
-function Capsule({ tone }: { tone: "light" | "brand" }) {
+export function Capsule({ tone, inline }: { tone: "light" | "brand"; inline?: boolean }) {
   return (
     <div
       aria-hidden
       className={cn(
-        "absolute right-2 flex h-7 w-[84px] items-center rounded-full border",
+        "flex h-7 w-[84px] shrink-0 items-center rounded-full border",
+        !inline && "absolute right-2",
         tone === "brand" ? "border-primary-foreground/30 bg-primary-foreground/10" : "border-border bg-card",
       )}
     >

@@ -27,7 +27,8 @@ export function MiniAppShowcase() {
     if (!el) return
     const ro = new ResizeObserver(([entry]) => {
       const h = entry.contentRect.height - 32
-      setScale(Math.min(1, h / (PHONE_H + 24)))
+      const w = entry.contentRect.width - 32
+      setScale(Math.min(1.2, h / (PHONE_H + 24), w / (PHONE_W + 24)))
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -36,7 +37,7 @@ export function MiniAppShowcase() {
   const toggle = (p: Perm, on: boolean) => setPerms((s) => (on ? [...s, p] : s.filter((x) => x !== p)))
 
   return (
-    <div className="flex h-full min-h-[600px] gap-6">
+    <div className="flex h-full min-h-[900px] gap-6">
       <div ref={stageRef} className="flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
         <div style={{ width: (PHONE_W + 24) * scale, height: (PHONE_H + 24) * scale }}>
           <div

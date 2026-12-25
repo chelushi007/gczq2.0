@@ -12,6 +12,7 @@ import {
   MapPin,
   Star,
   Check,
+  RefreshCw,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
@@ -26,15 +27,27 @@ import {
   type MarketSource,
 } from "@/lib/miniapp-data"
 import { canQuoteFixed, canSignup, useMini, useTodos } from "../store"
-import { Card, SectionTitle, Tag, Price, Sheet, Chips } from "../ui"
+import { Card, SectionTitle, Tag, Price, Sheet, Chips, Capsule } from "../ui"
 
 const PREVIEW = 3
+const TODO_PREVIEW = 3
+const NEARBY_BATCH = 4
+const SITE_BATCH = 3
+
+function batchOf<T>(list: T[], page: number, size: number) {
+  if (list.length <= size) return list
+  const start = (page * size) % list.length
+  return Array.from({ length: size }, (_, i) => list[(start + i) % list.length])
+}
 
 export function HomeTab() {
   const { state, has, push, setTab, setBizMode, setOrderFilter } = useMini()
   const todos = useTodos()
   const [city, setCity] = useState("苏州")
   const [cityOpen, setCityOpen] = useState(false)
+  const [todosOpen, setTodosOpen] = useState(false)
+  const [nearbyPage, setNearbyPage] = useState(0)
+  const [sitePage, setSitePage] = useState(0)
 
   const openBiz = (m: BizMode) => {
     setBizMode(m)
@@ -66,7 +79,7 @@ export function HomeTab() {
     })
     .sort((x, y) => Number(y.can) - Number(x.can))
 
-  const nearby = [
+  const nearbyAll = [
     ...state.bids
       .filter((b) => b.relation !== "mine" && (b.stage === "报名中" || b.stage === "竞价中"))
       .map((b) => ({
@@ -94,32 +107,33 @@ export function HomeTab() {
   ]
     .map((n) => ({ ...n, km: distanceKm(city, n.region) }))
     .sort((a, b) => a.km - b.km)
-    .slice(0, 5)
+  const nearby = batchOf(nearbyAll, nearbyPage, NEARBY_BATCH)
 
-  const sites = nearbySites
+  const sitesAll = nearbySites
     .map((s) => ({ ...s, km: distanceKm(city, s.region) }))
     .sort((a, b) => a.km - b.km)
-    .slice(0, 3)
+  const sites = batchOf(sitesAll, sitePage, SITE_BATCH)
+
+  const shownTodos = todosOpen ? todos : todos.slice(0, TODO_PREVIEW)
 
   const showOpps = has("supply")
 
   return (
     <div className="flex flex-col">
-      <div className="bg-primary px-3 pb-3 pt-1">
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setCityOpen(true)}
-            className="flex shrink-0 items-center gap-0.5 text-[14px] font-medium text-primary-foreground active:opacity-70"
-          >
-            <MapPin className="size-4" />
-            {city}
-            <ChevronDown className="size-3.5 opacity-80" />
-          </button>
-          <div className="flex h-8 flex-1 items-center gap-2 rounded-full bg-card px-3 text-[13px] text-muted-foreground">
-            <Search className="size-4 shrink-0" />
-            <span className="truncate">搜索品类 / 钢厂 / 单号</span>
-          </div>
+      <div className="sticky top-0 z-10 flex h-11 items-center gap-2 bg-primary pl-3 pr-2 text-primary-foreground">
+        <button
+          onClick={() => setCityOpen(true)}
+          className="flex shrink-0 items-center gap-0.5 text-[14px] font-medium active:opacity-70"
+        >
+          <MapPin className="size-4" />
+          {city}
+          <ChevronDown className="size-3.5 opacity-80" />
+        </button>
+        <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-card px-2.5 text-[12px] text-muted-foreground">
+          <Search className="size-3.5 shrink-0" />
+          <span className="truncate">搜索品类 / 钢厂 / 单号</span>
         </div>
+        <Capsule tone="brand" inline />
       </div>
 
       <div className="flex flex-col gap-3 px-3 pt-3">
@@ -140,7 +154,7 @@ export function HomeTab() {
           <Card className="p-0">
             <div className="px-3.5 pb-1 pt-3 text-[14px] font-semibold">待办</div>
             <ul className="divide-y divide-border">
-              {todos.map((t) => (
+              {shownTodos.map((t) => (
                 <li key={t.key}>
                   <button
                     onClick={() => {
@@ -159,12 +173,26 @@ export function HomeTab() {
                 </li>
               ))}
             </ul>
+            {todos.length > TODO_PREVIEW && (
+              <button
+                onClick={() => setTodosOpen(!todosOpen)}
+                aria-expanded={todosOpen}
+                className="flex w-full items-center justify-center gap-0.5 border-t border-border py-2.5 text-[12px] text-muted-foreground active:bg-muted/60"
+              >
+                {todosOpen ? "收起" : `展开全部 ${todos.length} 项`}
+                <ChevronDown className={cn("size-3.5 transition-transform", todosOpen && "rotate-180")} />
+              </button>
+            )}
           </Card>
         )}
 
         {showOpps && nearby.length > 0 && (
           <section>
-            <SectionTitle>附近需求</SectionTitle>
+            <SectionTitle
+              extra={nearbyAll.length > NEARBY_BATCH && <Refresh onClick={() => setNearbyPage((p) => p + 1)} />}
+            >
+              周边需求
+            </SectionTitle>
             <div className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-0.5">
               {nearby.map((n) => (
                 <button
@@ -251,7 +279,9 @@ export function HomeTab() {
         <MarketBoard />
 
         <section>
-          <SectionTitle>网点推荐</SectionTitle>
+          <SectionTitle extra={sitesAll.length > SITE_BATCH && <Refresh onClick={() => setSitePage((p) => p + 1)} />}>
+            网点推荐
+          </SectionTitle>
           <div className="flex flex-col gap-2">
             {sites.map((s) => (
               <Card key={s.id} className="flex gap-3 p-2.5">
@@ -475,6 +505,15 @@ function MarketBoard() {
         </div>
       </Sheet>
     </section>
+  )
+}
+
+function Refresh({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-0.5 text-[12px] text-muted-foreground active:opacity-60">
+      <RefreshCw className="size-3.5" />
+      换一批
+    </button>
   )
 }
 
